@@ -1,6 +1,6 @@
 import {sendJSON} from "./api.js";
 import {router} from "./router.js";
-import {clearUser} from "./session.js";
+import {clearUser, loadUser} from "./session.js";
 
 // Elementerne fra index.html, som filen styrer
 const sidebar = document.querySelector("#sidebar");
@@ -36,6 +36,7 @@ async function logOut() {
     try {
         await sendJSON("POST", "/api/logout");
         clearUser();
+        await loadUser();
         router.navigate("/login");
     } catch (error) {
         // Logud fejlede, så brugeren bliver på siden
