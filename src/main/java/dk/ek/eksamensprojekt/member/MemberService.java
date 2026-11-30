@@ -4,11 +4,12 @@ import dk.ek.eksamensprojekt.common.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 
 @Service
-class MemberService {
+class MemberService implements MemberApi {
 
     private final MemberRepository memberRepository;
 
@@ -22,12 +23,10 @@ class MemberService {
 
         if (name == null || name.isBlank()) {
             members = memberRepository.findAll();
-
         } else {
-
             members = memberRepository.findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(name, name);
-
         }
+
         return members.stream()
                 .sorted(Comparator.comparing(Member::getLastName)
                         .thenComparing(Member::getFirstName))
@@ -39,11 +38,47 @@ class MemberService {
                 )).toList();
     }
 
+    @Override
+    public MemberInfo getMember(Long id) {
+
+        Member member = memberRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Medlemmet blev ikke fundet."));
+
+        return toMemberInfo(member);
+    }
+
+    @Override
+    public List<MemberInfo> getMembers(Collection<Long> ids) {
+
+        return memberRepository.findAllById(ids)
+                .stream()
+                .map(this::toMemberInfo)
+                .toList();
+    }
+
+    @Override
+    public List<MemberInfo> getAllMembers() {
+
+        return memberRepository.findAll()
+                .stream()
+                .map(this::toMemberInfo)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     MemberResponse getById(Long id) {
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
 
         return MemberResponse.from(member);
+    }
+
+    private MemberInfo toMemberInfo(Member member) {
+        return new MemberInfo(
+                member.getId(),
+                member.getFirstName(),
+                member.getLastName(),
+                member.getBeltGrade()
+        );
     }
 }
