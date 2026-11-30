@@ -4,14 +4,18 @@ import dk.ek.eksamensprojekt.account.AccountApi;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -119,5 +123,24 @@ class MemberServiceTest {
 
         // Assert
         assertEquals(new MemberResponse(5L, "Nicklas", "Madsen", BeltGrade.KYU_10), result);
+    }
+
+    @Test
+    void createMemberSavesMemberAtLowestBeltAndReturnsId() {
+        // Arrange
+        Member saved = mock(Member.class);
+        when(saved.getId()).thenReturn(42L);
+        when(memberRepository.save(any(Member.class))).thenReturn(saved);
+
+        // Act
+        Long id = memberService.createMember(3L, new NewMember("Anna", "Andersen",
+                LocalDate.of(1980, 1, 1), "Testvej 1", "2500", "Valby", null));
+
+        // Assert
+        ArgumentCaptor<Member> captor = ArgumentCaptor.forClass(Member.class);
+        verify(memberRepository).save(captor.capture());
+        assertEquals(42L, id);
+        assertEquals(3L, captor.getValue().getAccountId());
+        assertEquals(BeltGrade.KYU_10, captor.getValue().getBeltGrade());
     }
 }

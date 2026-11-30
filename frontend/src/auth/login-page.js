@@ -10,7 +10,7 @@ const FIELDS = [
 ];
 
 // Fjerner sidebaren, topbaren, og kolonnerne (fra .app)
-function enterAuthLayout() {
+export function enterAuthLayout() {
     document.querySelector(".sidebar").hidden = true;
     document.querySelector(".topbar").hidden = true;
     document.querySelector(".app").classList.add("app--auth");
@@ -36,7 +36,7 @@ function createIcon(name, extraClass = "") {
 }
 
 // Bygger brand feltet over formen
-function buildBrand() {
+export function buildBrand() {
     const header = document.createElement("header");
     header.className = "auth-brand";
 
@@ -122,9 +122,8 @@ function buildSignupNote() {
     const link = document.createElement("a");
     link.textContent = "Opret konto";
 
-    link.href = "kommer senere";
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+    link.href = "/register";
+    link.setAttribute("data-navigo", "");
 
     note.append(link);
     return note;

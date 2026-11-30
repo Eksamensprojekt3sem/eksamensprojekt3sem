@@ -64,6 +64,16 @@ class MemberService implements MemberApi {
                 .toList();
     }
 
+    @Override
+    @Transactional
+    public Long createMember(Long accountId, NewMember newMember) {
+        Member member = Member.create(accountId, newMember.firstName(), newMember.lastName(),
+                newMember.birthDate(), newMember.address(), newMember.postalCode(),
+                newMember.city(), newMember.cpr(), BeltGrade.KYU_10);
+
+        return memberRepository.save(member).getId();
+    }
+
     MemberResponse getById(Long id, String callerEmail, boolean staff) {
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));

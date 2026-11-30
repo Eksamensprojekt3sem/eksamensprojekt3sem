@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,7 +24,7 @@ public class MemberRepositoryTest {
 
         // Arrange
         Member member = Member.create(
-                1L, "Peter", "Pedal", BeltGrade.DAN_1
+                1L, "Peter", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1
         );
 
         // Act
@@ -48,11 +49,11 @@ public class MemberRepositoryTest {
 
         // Arrange
         memberRepository.save(
-                Member.create(1L, "Peter", "Pedal", BeltGrade.DAN_1)
+                Member.create(1L, "Peter", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
         );
 
         memberRepository.save(
-                Member.create(2L, "Manden", "Med den Gule Hat", BeltGrade.DAN_1)
+                Member.create(2L, "Manden", "Med den Gule Hat", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
         );
 
         // Act
@@ -71,11 +72,11 @@ public class MemberRepositoryTest {
 
         // Arrange
         memberRepository.save(
-                Member.create(1L, "Peter", "Pedal", BeltGrade.DAN_1)
+                Member.create(1L, "Peter", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
         );
 
         memberRepository.save(
-                Member.create(2L, "Anders", "Jensen", BeltGrade.DAN_1)
+                Member.create(2L, "Anders", "Jensen", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
         );
 
         // Act
@@ -94,15 +95,15 @@ public class MemberRepositoryTest {
 
         // Arrange
         memberRepository.save(
-                Member.create(1L, "Peter", "Pedal", BeltGrade.DAN_1)
+                Member.create(1L, "Peter", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
         );
 
         memberRepository.save(
-                Member.create(2L, "Anders", "Petersen", BeltGrade.DAN_1)
+                Member.create(2L, "Anders", "Petersen", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
         );
 
         memberRepository.save(
-                Member.create(3L, "Mikkel", "Jensen", BeltGrade.DAN_1)
+                Member.create(3L, "Mikkel", "Jensen", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
         );
 
         // Act
@@ -126,7 +127,7 @@ public class MemberRepositoryTest {
 
         // Arrange
         memberRepository.save(
-                Member.create(1L, "Peter", "Pedal", BeltGrade.DAN_1)
+                Member.create(1L, "Peter", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
         );
 
         // Act
@@ -145,7 +146,7 @@ public class MemberRepositoryTest {
 
         // Arrange
         memberRepository.save(
-                Member.create(1L, "Peter", "Pedal", BeltGrade.DAN_1)
+                Member.create(1L, "Peter", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
         );
 
         // Act
