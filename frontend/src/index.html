@@ -22,9 +22,10 @@
             <ul class="nav" id="nav"></ul>
         </nav>
 
-        <!-- Log ud på mobil. På computer ligger knappen i topbaren -->
-        <div class="sidebar__footer">
-            <button class="btn btn--outline btn--block logout-button" type="button">
+        <!-- Bruger og Log ud. Nederst i menuen på mobil, flyttes af CSS op i topbaren på computer -->
+        <div class="sidebar__user">
+            <div class="sidebar__who" id="current-user"></div>
+            <button class="btn btn--outline logout-button" type="button">
                 <svg class="icon">
                     <use href="/img/icons.svg#i-log-out"/>
                 </svg>
@@ -46,14 +47,6 @@
                 <img class="brand-mark" src="/img/hokuto-kai-maerke.svg" alt="">
                 <span class="brand-name">Hokuto-Kai<span class="brand-sub">Medlemssystem</span></span>
             </span>
-            <div class="topbar__actions">
-                <button class="btn btn--outline logout-button" type="button">
-                    <svg class="icon">
-                        <use href="/img/icons.svg#i-log-out"/>
-                    </svg>
-                    Log ud
-                </button>
-            </div>
         </header>
         <main id="app" class="page container" tabindex="-1"></main>
     </div>
