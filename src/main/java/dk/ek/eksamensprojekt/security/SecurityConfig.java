@@ -20,6 +20,7 @@ class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error", "/api/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/register").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/members").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers("/api/me").authenticated()
                         // plads til nye endpoints
                         .anyRequest().denyAll())
@@ -41,4 +42,7 @@ class SecurityConfig {
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
     }
+
+
+
 }
