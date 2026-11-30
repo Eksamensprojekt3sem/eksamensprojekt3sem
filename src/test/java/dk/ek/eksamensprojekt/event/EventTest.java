@@ -1,0 +1,93 @@
+package dk.ek.eksamensprojekt.event;
+
+import dk.ek.eksamensprojekt.common.InvalidInputException;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class EventTest {
+
+    private static final EventType TYPE = EventType.TRAINING;
+    private static final Long TEAM_ID = 1L;
+    private static final String TITLE = "Træning";
+    private static final LocalDateTime STARTS_AT = LocalDateTime.of(2026, 12, 5, 10, 0);
+    private static final LocalDateTime ENDS_AT = LocalDateTime.of(2026, 12, 5, 12, 0);
+    private static final RegistrationMode REGISTRATION_MODE = RegistrationMode.SELF_SIGNUP;
+
+    @Test
+    void createWithAllValues_keepsAllValues() {
+        // Tester at alle getters har en værdi undtagen getId
+
+        // Arrange
+        // arrange er lavet øverst med konstanter
+
+        // Act
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT, ENDS_AT, REGISTRATION_MODE);
+
+        // Assert
+        assertThat(event).isNotNull();
+        assertThat(event.getId()).isNull();
+        assertThat(event.getType()).isEqualTo(TYPE);
+        assertThat(event.getTeamId()).isEqualTo(TEAM_ID);
+        assertThat(event.getTitle()).isEqualTo(TITLE);
+        assertThat(event.getStartsAt()).isEqualTo(STARTS_AT);
+        assertThat(event.getEndsAt()).isEqualTo(ENDS_AT);
+        assertThat(event.getRegistrationMode()).isEqualTo(REGISTRATION_MODE);
+    }
+
+    @Test
+    void createWithoutTeamIdAndEndsAt_isAllowed() {
+        // Tester at teamId og endsAt begge godt må være null
+
+        // Act
+        Event event = Event.create(TYPE, null, TITLE, STARTS_AT, null, REGISTRATION_MODE);
+
+        // Assert
+        assertThat(event).isNotNull();
+        assertThat(event.getId()).isNull();
+        assertThat(event.getType()).isEqualTo(TYPE);
+        assertThat(event.getTeamId()).isNull();
+        assertThat(event.getTitle()).isEqualTo(TITLE);
+        assertThat(event.getStartsAt()).isEqualTo(STARTS_AT);
+        assertThat(event.getEndsAt()).isNull();
+        assertThat(event.getRegistrationMode()).isEqualTo(REGISTRATION_MODE);
+    }
+
+    @Test
+    void blankTitle_throwsInvalidInputException() {
+        // Tester at hvis titlen er tom, at den rigtige fejlbesked bliver sendt
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, "   ", STARTS_AT, ENDS_AT, REGISTRATION_MODE))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Titlen må ikke være tom.");
+    }
+
+    @Test
+    void titleTooLong_throwsInvalidInputException() {
+        // Tester at hvis titlen er for lang, at den rigtige fejlbesked bliver sendt
+
+        String tooLongTitle = "x".repeat(Event.TITLE_MAX_LENGTH + 1);
+
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, tooLongTitle, STARTS_AT, ENDS_AT, REGISTRATION_MODE))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Titlen må højst være 100 tegn.");
+    }
+
+    @Test
+    void endsBeforeStartsAt_throwsInvalidInputException() {
+        // Tester at hvis slut tidspunkt er før start tidspunkt at den rigtige fejlbesked bliver sendt
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, TITLE, ENDS_AT, STARTS_AT, REGISTRATION_MODE))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Sluttidspunktet skal være efter starttidspunktet.");
+    }
+
+    @Test
+    void endsAtSameTimeAsStartsAt_throwsInvalidInputException() {
+        // Tester at hvis start og slut tidspunkt er det samme, at den rigtige fejlbesked bliver sendt
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT, STARTS_AT, REGISTRATION_MODE))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Sluttidspunktet skal være efter starttidspunktet.");
+    }
+}
