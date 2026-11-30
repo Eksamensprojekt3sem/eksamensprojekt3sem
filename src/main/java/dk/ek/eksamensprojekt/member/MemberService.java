@@ -71,7 +71,7 @@ class MemberService implements MemberApi {
         if (!staff) {
             Long callerAccountId = accountApi.getAccountId(callerEmail);
 
-            if (!callerAccountId.equals(member.getAccountId())) {
+            if (callerAccountId == null || !callerAccountId.equals(member.getAccountId())) {
                 throw new NotFoundException("Medlemmet findes ikke");
             }
         }
