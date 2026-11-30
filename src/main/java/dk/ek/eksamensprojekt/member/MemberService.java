@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 class MemberService implements MemberApi {
 
     private final MemberRepository memberRepository;
