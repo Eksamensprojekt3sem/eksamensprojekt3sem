@@ -1,4 +1,5 @@
 import {enterAuthLayout, buildBrand} from "./login-page.js";
+import {initRegisterForm} from "./register-form.js";
 
 export function RegisterPage() {
     enterAuthLayout();
@@ -301,6 +302,8 @@ export function RegisterPage() {
 
     roleSelect.addEventListener("change", updateMemberSection);
     updateMemberSection();
+
+    initRegisterForm(form);
 
     return section;
 }
