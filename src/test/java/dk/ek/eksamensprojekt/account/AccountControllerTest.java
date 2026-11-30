@@ -29,7 +29,9 @@ class AccountControllerTest {
     @Test
     void register_newMember_succesCreated() throws Exception {
         mockMvc.perform(post("/api/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"email": "anna@example.com", "password": "kodeord123", "role": "MEMBER"}
+                {"firstName": "Anna", "lastName": "Andersen", "birthDate": "1980-01-01", "cpr": "0101800001",
+                 "address": "Testvej 1", "postalCode": "2500", "city": "Valby",
+                 "email": "anna@example.com", "password": "kodeord123", "role": "MEMBER"}
                 """)).andExpect(status().isCreated());
 
     }
@@ -37,14 +39,36 @@ class AccountControllerTest {
     @Test
     void register_invalidEmail_returnsBadRequest() throws Exception {
         mockMvc.perform(post("/api/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"email": "ANNABANNANA", "password": "kodeord123", "role": "MEMBER"}
+                {"firstName": "Anna", "lastName": "Andersen", "birthDate": "1980-01-01", "cpr": "0101800001",
+                 "address": "Testvej 1", "postalCode": "2500", "city": "Valby",
+                 "email": "ANNABANNANA", "password": "kodeord123", "role": "MEMBER"}
+                """)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_invalidCpr_returnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
+                {"firstName": "Anna", "lastName": "Andersen", "birthDate": "1980-01-01", "cpr": "01018000013232",
+                 "address": "Testvej 1", "postalCode": "2500", "city": "Valby",
+                 "email": "anna@example.com", "password": "kodeord123", "role": "MEMBER"}
+                """)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_futureBirthDate_returnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
+                {"firstName": "Anna", "lastName": "Andersen", "birthDate": "2999-01-01", "cpr": "0101800001",
+                 "address": "Testvej 1", "postalCode": "2500", "city": "Valby",
+                 "email": "anna@example.com", "password": "kodeord123", "role": "MEMBER"}
                 """)).andExpect(status().isBadRequest());
     }
 
     @Test
     void register_shortPassword_returnsBadRequest() throws Exception {
         mockMvc.perform(post("/api/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"email": "anna@example.com", "password": "kode", "role": "MEMBER"}
+                {"firstName": "Anna", "lastName": "Andersen", "birthDate": "1980-01-01", "cpr": "0101800001",
+                 "address": "Testvej 1", "postalCode": "2500", "city": "Valby",
+                 "email": "anna@example.com", "password": "kode", "role": "MEMBER"}
                 """)).andExpect(status().isBadRequest());
     }
 
@@ -52,7 +76,9 @@ class AccountControllerTest {
     void register_existingEmail_returnsConflict() throws Exception {
         doThrow(new ConflictException("Emailen findes allerede")).when(accountService).register(any());
         mockMvc.perform(post("/api/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"email": "anna@example.com", "password": "kodeord123", "role": "MEMBER"}
+                {"firstName": "Anna", "lastName": "Andersen", "birthDate": "1980-01-01", "cpr": "0101800001",
+                 "address": "Testvej 1", "postalCode": "2500", "city": "Valby",
+                 "email": "anna@example.com", "password": "kodeord123", "role": "MEMBER"}
                 """)).andExpect(status().isConflict());
     }
 
@@ -60,14 +86,18 @@ class AccountControllerTest {
     void register_invalidRole_returnsBadRequest() throws Exception {
         doThrow(new InvalidInputException("Rollen er ugyldig")).when(accountService).register(any());
         mockMvc.perform(post("/api/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
-                {"email": "anna@example.com", "password": "kodeord123", "role": "ADMIN"}
+                {"firstName": "Anna", "lastName": "Andersen", "birthDate": "1980-01-01", "cpr": "0101800001",
+                 "address": "Testvej 1", "postalCode": "2500", "city": "Valby",
+                 "email": "anna@example.com", "password": "kodeord123", "role": "ADMIN"}
                 """)).andExpect(status().isBadRequest());
     }
 
     @Test
     void register_missingCsrf_returnsForbidden() throws Exception {
         mockMvc.perform(post("/api/register").contentType(MediaType.APPLICATION_JSON).content("""
-                {"email": "anna@example.com", "password": "kodeord123", "role": "MEMBER"}
+                 {"firstName": "Anna", "lastName": "Andersen", "birthDate": "1980-01-01", "cpr": "0101800001",
+                  "address": "Testvej 1", "postalCode": "2500", "city": "Valby",
+                  "email": "anna@example.com", "password": "kodeord123", "role": "MEMBER"}
                 """)).andExpect(status().isForbidden());
 
     }

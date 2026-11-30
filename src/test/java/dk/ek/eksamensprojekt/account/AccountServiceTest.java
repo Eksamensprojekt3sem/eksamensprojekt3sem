@@ -11,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +51,7 @@ class AccountServiceTest {
 
         when(passwordEncoder.encode("hemmelig123")).thenReturn("hashed");
 
-        accountService.register(new RegisterRequest("flemming@example.com", "hemmelig123", Role.MEMBER));
+        accountService.register(new RegisterRequest("Flemming", "Baggersen", LocalDate.of(1960, 6, 15), "1230000586", "Nørrebrogade 200, 3tv", "2200", "København", "flemming@example.com", "hemmelig123", Role.MEMBER));
 
         ArgumentCaptor<Account> captor = ArgumentCaptor.forClass(Account.class);
 
@@ -62,9 +63,22 @@ class AccountServiceTest {
     @Test
     void register_existingEmail_throwsConflict() {
 
-        Account existingAccount = Account.create("anna@example.com", "hashet-kodeord", Role.PARENT);
+        Account existingAccount = Account.create("Anna", "Andersen", LocalDate.of(1980, 1, 1), "0101800001", "Testvej 1", "2500", "Valby", "anna@example.com", "hashet-kodeord", Role.PARENT);
         when(accountRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(existingAccount));
-        RegisterRequest request = new RegisterRequest("anna@example.com", "kodeord123", Role.MEMBER);
+        RegisterRequest request = new RegisterRequest("Anna", "Andersen", LocalDate.of(1980, 1, 1), "0101800002", "Testvej 1", "2500", "Valby", "anna@example.com", "kodeord123", Role.MEMBER);
+
+        assertThatThrownBy(() -> accountService.register(request))
+                .isInstanceOf(ConflictException.class);
+
+        verify(accountRepository, never()).save(any());
+    }
+
+    @Test
+    void register_existingCpr_throwsConflict() {
+
+        Account existingAccount = Account.create("Anna", "Andersen", LocalDate.of(1980, 1, 1), "0101800001", "Testvej 1", "2500", "Valby", "anna@example.com", "hashet-kodeord", Role.PARENT);
+        when(accountRepository.findByCpr("0101800001")).thenReturn(Optional.of(existingAccount));
+        RegisterRequest request = new RegisterRequest("Anna", "Andersen", LocalDate.of(1980, 1, 1), "0101800001", "Testvej 1", "2500", "Valby", "anna2@example.com", "kodeord123", Role.MEMBER);
 
         assertThatThrownBy(() -> accountService.register(request))
                 .isInstanceOf(ConflictException.class);
@@ -77,7 +91,7 @@ class AccountServiceTest {
 
         when(passwordEncoder.encode("hemmelig123")).thenReturn("hashed");
 
-        accountService.register(new RegisterRequest("marcus@example.com", "hemmelig123", Role.PARENT));
+        accountService.register(new RegisterRequest("Marcus", "Wahlgren", LocalDate.of(1990, 4, 10), "1004900003", "Testvej 2", "2500", "Valby", "marcus@example.com", "hemmelig123", Role.PARENT));
         ArgumentCaptor<Account> captor = ArgumentCaptor.forClass(Account.class);
 
         verify(accountRepository).save(captor.capture());
@@ -88,7 +102,7 @@ class AccountServiceTest {
     @Test
     void register_invalidRoleAdmin_throwsInvalidInput() {
 
-        RegisterRequest request = new RegisterRequest("marcus@example.com", "Hemmelig123", Role.ADMIN);
+        RegisterRequest request = new RegisterRequest("Marcus", "Wahlgren", LocalDate.of(2004, 10, 20), "1290067985", "Vesterbrogade 200, 1tv", "1735", "København", "marcus@example.com", "Hemmelig123", Role.ADMIN);
 
         assertThatThrownBy(() -> accountService.register(request))
                 .isInstanceOf(InvalidInputException.class);
@@ -99,7 +113,7 @@ class AccountServiceTest {
     @Test
     void register_invalidRoleInstructor_throwsInvalidInput() {
 
-        RegisterRequest request = new RegisterRequest("marcus@example.com", "seacret123", Role.INSTRUCTOR);
+        RegisterRequest request = new RegisterRequest("Marcus", "Wahlgren", LocalDate.of(1990, 4, 10), "1004900004", "Testvej 2", "2500", "Valby", "marcus@example.com", "seacret123", Role.INSTRUCTOR);
 
         assertThatThrownBy(() -> accountService.register(request))
                 .isInstanceOf(InvalidInputException.class);

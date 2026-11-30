@@ -40,7 +40,13 @@ class AccountService implements AccountApi {
             throw new ConflictException("Emailen findes allerede");
         }
 
-        accountRepository.save(Account.create(email,
+        if (accountRepository.findByCpr(request.cpr()).isPresent()) {
+            throw new ConflictException("Cpr nummer findes allerede");
+        }
+
+        accountRepository.save(Account.create(request.firstName(), request.lastName(),
+                request.birthDate(), request.cpr(), request.address(),
+                request.postalCode(), request.city(), email,
                 passwordEncoder.encode(request.password()),
                 request.role()));
     }
