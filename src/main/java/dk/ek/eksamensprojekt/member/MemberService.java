@@ -1,5 +1,6 @@
 package dk.ek.eksamensprojekt.member;
 
+import dk.ek.eksamensprojekt.account.AccountApi;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,12 +10,15 @@ import java.util.Comparator;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 class MemberService implements MemberApi {
 
     private final MemberRepository memberRepository;
+    private final AccountApi accountApi;
 
-    MemberService(MemberRepository memberRepository) {
+    MemberService(MemberRepository memberRepository, AccountApi accountApi) {
         this.memberRepository = memberRepository;
+        this.accountApi = accountApi;
     }
 
     List<MemberResponse> getAll(String name) {
@@ -30,12 +34,7 @@ class MemberService implements MemberApi {
         return members.stream()
                 .sorted(Comparator.comparing(Member::getLastName)
                         .thenComparing(Member::getFirstName))
-                .map(member -> new MemberResponse(
-                        member.getId(),
-                        member.getFirstName(),
-                        member.getLastName(),
-                        member.getBeltGrade()
-                )).toList();
+                .map(MemberResponse::from).toList();
     }
 
     @Override
@@ -75,10 +74,17 @@ class MemberService implements MemberApi {
         return memberRepository.save(member).getId();
     }
 
-    @Transactional(readOnly = true)
-    MemberResponse getById(Long id) {
+    MemberResponse getById(Long id, String callerEmail, boolean staff) {
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
+
+        if (!staff) {
+            Long callerAccountId = accountApi.getAccountId(callerEmail);
+
+            if (callerAccountId == null || !callerAccountId.equals(member.getAccountId())) {
+                throw new NotFoundException("Medlemmet findes ikke");
+            }
+        }
 
         return MemberResponse.from(member);
     }
