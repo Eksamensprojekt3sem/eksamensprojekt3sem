@@ -1,6 +1,6 @@
 package dk.ek.eksamensprojekt.member;
 
-enum BeltGrade {
+public enum BeltGrade {
     KYU_10,
     KYU_9,
     KYU_8,
