@@ -1,6 +1,8 @@
 package dk.ek.eksamensprojekt.member;
 
+import dk.ek.eksamensprojekt.common.NotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
@@ -35,5 +37,18 @@ class MemberService {
                         member.getLastName(),
                         member.getBeltGrade()
                 )).toList();
+    }
+
+    @Transactional(readOnly = true)
+    MemberResponse getById(Long id) {
+        Member member = memberRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
+
+        return new MemberResponse(
+                member.getId(),
+                member.getFirstName(),
+                member.getLastName(),
+                member.getBeltGrade()
+        );
     }
 }
