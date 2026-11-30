@@ -6,6 +6,4 @@ import java.util.Optional;
 
 interface AccountRepository extends JpaRepository<Account, Long> {
     Optional<Account> findByEmail(String email);
-
-    Optional<Account> findByCpr(String email);
 }

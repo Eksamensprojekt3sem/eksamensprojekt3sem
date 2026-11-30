@@ -12,4 +12,6 @@ public interface AccountApi {
      * @throws dk.ek.eksamensprojekt.common.NotFoundException if there is no account with this email
      */
     Long getAccountId(String email);
+
+    Long register(String firstName, String lastName, String email, String password, Role role);
 }
