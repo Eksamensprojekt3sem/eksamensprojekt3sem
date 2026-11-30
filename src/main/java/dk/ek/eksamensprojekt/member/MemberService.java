@@ -63,7 +63,6 @@ class MemberService implements MemberApi {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
     MemberResponse getById(Long id, String callerEmail, boolean staff) {
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
