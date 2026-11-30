@@ -39,7 +39,7 @@ function markActiveLink() {
 }
 
 // Laver et ikon fra filen img/icons.svg, fx createIcon("i-home")
-function createIcon(name) {
+export function createIcon(name) {
     // SVG-elementer skal laves med createElementNS, ellers vises de ikke
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "icon");
