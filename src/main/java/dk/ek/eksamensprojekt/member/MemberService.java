@@ -44,11 +44,6 @@ class MemberService {
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
 
-        return new MemberResponse(
-                member.getId(),
-                member.getFirstName(),
-                member.getLastName(),
-                member.getBeltGrade()
-        );
+        return MemberResponse.from(member);
     }
 }
