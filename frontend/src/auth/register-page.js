@@ -1,6 +1,6 @@
-import {enterAuthLayout, buildBrand}  from "./login-page.js";
+import {enterAuthLayout, buildBrand} from "./login-page.js";
 
-export function RegisterPage(){
+export function RegisterPage() {
     enterAuthLayout();
 
     const section = document.createElement("section");
@@ -41,6 +41,7 @@ export function RegisterPage(){
     roleSelect.className = "select";
     roleSelect.id = "role";
     roleSelect.name = "role";
+    roleSelect.required = true;
     roleField.append(roleSelect);
 
     const memberOption = document.createElement("option");
@@ -70,6 +71,9 @@ export function RegisterPage(){
     firstNameInput.className = "input";
     firstNameInput.name = "firstName";
     firstNameInput.id = "register-first-name";
+    firstNameInput.required = true;
+    firstNameInput.autocomplete = "given-name";
+    firstNameInput.maxLength = 100;
     firstName.append(firstNameInput);
     nameRow.append(firstName);
 
@@ -86,12 +90,21 @@ export function RegisterPage(){
     lastNameInput.className = "input";
     lastNameInput.name = "lastName";
     lastNameInput.id = "register-last-name";
+    lastNameInput.required = true;
+    lastNameInput.autocomplete = "family-name";
+    lastNameInput.maxLength = 100;
     lastName.append(lastNameInput);
     nameRow.append(lastName);
 
+    // Felter der kun gælder et medlem. Skjules for en forælder (børnene tilføjes bagefter)
+    const memberSection = document.createElement("div");
+    memberSection.className = "stack";
+    memberSection.id = "register-member-section";
+    form.append(memberSection);
+
     const birthRow = document.createElement("div");
     birthRow.className = "form-grid form-grid--2";
-    form.append(birthRow);
+    memberSection.append(birthRow);
 
     const birthDate = document.createElement("div");
     birthDate.className = "form-field";
@@ -107,7 +120,8 @@ export function RegisterPage(){
     birthDateInput.type = "date";
     birthDateInput.name = "birthDate";
     birthDateInput.id = "register-birth-date";
-    birthDateInput.max = new Date().toISOString().slice(0, 10);
+    birthDateInput.max = new Date().toLocaleDateString("sv-SE"); // lokal dato, ikke UTC
+    birthDateInput.autocomplete = "bday";
     birthDate.append(birthDateInput);
     birthRow.append(birthDate);
 
@@ -117,16 +131,21 @@ export function RegisterPage(){
     const cprLabel = document.createElement("label");
     cprLabel.className = "label";
     cprLabel.htmlFor = "register-cpr";
-    cprLabel.append("CPR-nummer", buildStar());
+    cprLabel.append("CPR-nummer");
     cpr.append(cprLabel);
 
     const cprInput = document.createElement("input");
     cprInput.className = "input";
     cprInput.name = "cpr";
     cprInput.id = "register-cpr";
-    cprInput.maxLength = 10;
+    cprInput.maxLength = 11; // plads til DDMMÅÅ-XXXX
     cprInput.inputMode = "numeric";
+    cprInput.pattern = "[0-9]{6}-?[0-9]{4}";
+    cprInput.placeholder = "DDMMÅÅ-XXXX";
+    cprInput.autocomplete = "off";
+    cprInput.spellcheck = false;
     cpr.append(cprInput);
+
     birthRow.append(cpr);
 
     const address = document.createElement("div");
@@ -142,12 +161,14 @@ export function RegisterPage(){
     addressInput.className = "input";
     addressInput.name = "address";
     addressInput.id = "register-address";
+    addressInput.autocomplete = "street-address";
+    addressInput.maxLength = 255;
     address.append(addressInput);
-    form.append(address);
+    memberSection.append(address);
 
     const cityRow = document.createElement("div");
     cityRow.className = "form-grid form-grid--2";
-    form.append(cityRow);
+    memberSection.append(cityRow);
 
     const postalCode = document.createElement("div");
     postalCode.className = "form-field";
@@ -164,6 +185,8 @@ export function RegisterPage(){
     postalCodeInput.id = "register-postal-code";
     postalCodeInput.maxLength = 4;
     postalCodeInput.inputMode = "numeric";
+    postalCodeInput.pattern = "[0-9]{4}";
+    postalCodeInput.autocomplete = "postal-code";
     postalCode.append(postalCodeInput);
     cityRow.append(postalCode);
 
@@ -180,6 +203,8 @@ export function RegisterPage(){
     cityInput.className = "input";
     cityInput.name = "city";
     cityInput.id = "register-city";
+    cityInput.autocomplete = "address-level2";
+    cityInput.maxLength = 255;
     city.append(cityInput);
     cityRow.append(city);
 
@@ -189,7 +214,7 @@ export function RegisterPage(){
     const emailLabel = document.createElement("label");
     emailLabel.className = "label";
     emailLabel.htmlFor = "register-email";
-    emailLabel.append("Email", buildStar());
+    emailLabel.append("E-mail", buildStar());
     email.append(emailLabel);
 
     const emailInput = document.createElement("input");
@@ -197,6 +222,9 @@ export function RegisterPage(){
     emailInput.type = "email";
     emailInput.name = "email";
     emailInput.id = "register-email";
+    emailInput.required = true;
+    emailInput.autocomplete = "email";
+    emailInput.maxLength = 255;
     email.append(emailInput);
     form.append(email);
 
@@ -214,6 +242,10 @@ export function RegisterPage(){
     passwordInput.type = "password";
     passwordInput.name = "password";
     passwordInput.id = "register-password";
+    passwordInput.required = true;
+    passwordInput.autocomplete = "new-password";
+    passwordInput.minLength = 8;
+    passwordInput.maxLength = 72;
     password.append(passwordInput);
     form.append(password);
 
@@ -223,7 +255,7 @@ export function RegisterPage(){
     const repeatPasswordLabel = document.createElement("label");
     repeatPasswordLabel.className = "label";
     repeatPasswordLabel.htmlFor = "register-password-repeat";
-    repeatPasswordLabel.append("Gentag Adgangskode", buildStar());
+    repeatPasswordLabel.append("Gentag adgangskode", buildStar());
     repeatPassword.append(repeatPasswordLabel);
 
     const repeatPasswordInput = document.createElement("input");
@@ -231,11 +263,15 @@ export function RegisterPage(){
     repeatPasswordInput.type = "password";
     repeatPasswordInput.name = "repeatPassword";
     repeatPasswordInput.id = "register-password-repeat";
+    repeatPasswordInput.required = true;
+    repeatPasswordInput.autocomplete = "new-password";
+    repeatPasswordInput.maxLength = 72;
     repeatPassword.append(repeatPasswordInput);
     form.append(repeatPassword);
 
     const errorMessage = document.createElement("p");
     errorMessage.className = "auth-register-error";
+    errorMessage.setAttribute("role", "alert");
     form.append(errorMessage);
 
     const button = document.createElement("button");
@@ -251,13 +287,29 @@ export function RegisterPage(){
     note.append(loginLink);
     section.append(note);
 
+    // Medlemsfelterne vises kun for rollen Medlem. Skjulte felter slås fra, så de hverken valideres eller sendes.
+    // CPR er altid valgfrit.
+    function updateMemberSection() {
+        const isMember = roleSelect.value === "MEMBER";
+        memberSection.hidden = !isMember;
+
+        for (const input of memberSection.querySelectorAll("input")) {
+            input.disabled = !isMember;
+            input.required = isMember && input !== cprInput;
+        }
+    }
+
+    roleSelect.addEventListener("change", updateMemberSection);
+    updateMemberSection();
+
     return section;
- }
+}
 
 
 function buildStar() {
     const star = document.createElement("span");
     star.className = "req";
+    star.setAttribute("aria-hidden", "true");
     star.textContent = " *";
     return star;
 }
