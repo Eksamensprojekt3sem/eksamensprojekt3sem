@@ -1,0 +1,36 @@
+name: Docker CI reusable
+
+on:
+  workflow_call:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # Dummy values
+      DB_USERNAME: ci-user
+      DB_PASSWORD: ci-db-password
+      MYSQL_ROOT_PASSWORD: ci-root-password
+      SEED_ADMIN_PASSWORD: ci-admin-password
+      SEED_INSTRUCTOR_PASSWORD: ci-instructor-password
+      SEED_MEMBER_PASSWORD: ci-member-password
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Test container
+        run: |
+          # Build and run the containers in detached mode
+          docker compose -f docker-compose.full.yaml up -d --build
+          
+          # Wait for a few seconds to ensure the containers are up and running
+          sleep 40
+          
+          # Test the application endpoints
+          curl -f http://127.0.0.1:8088/actuator/health || exit 1
+          curl -f http://127.0.0.1:8088/ || exit 1
+          
+          # Stop and remove the containers
+          docker compose -f docker-compose.full.yaml down -v

@@ -1,0 +1,28 @@
+name: Java test reusable
+
+on:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: "25"
+          distribution: temurin
+          cache: maven
+
+      - name: Compile and test
+        run: ./mvnw -B verify
+        env:
+          # Dummy values
+          SEED_ADMIN_PASSWORD: ci-admin-password
+          SEED_INSTRUCTOR_PASSWORD: ci-instructor-password
+          SEED_MEMBER_PASSWORD: ci-member-password
