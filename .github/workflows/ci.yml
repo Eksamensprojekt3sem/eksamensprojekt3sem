@@ -1,29 +1,17 @@
 name: CI
 
 on:
-  push:
-    branches: ["**"]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: "25"
-          distribution: temurin
-          cache: maven
+  java-test:
+    uses: ./.github/workflows/java-test-reusable.yml
 
-      - name: Build and test
-        run: ./mvnw -B verify
-        env:
-          SEED_ADMIN_PASSWORD: ci-admin-password
-          SEED_INSTRUCTOR_PASSWORD: ci-instructor-password
-          SEED_MEMBER_PASSWORD: ci-member-password
+  docker-ci:
+    needs: java-test
+    uses: ./.github/workflows/docker-ci-reusable.yml

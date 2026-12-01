@@ -5,6 +5,11 @@
         reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
     }
 
+    # Only the health endpoint is exposed, no other actuator paths
+    handle /actuator/health {
+        reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
+    }
+
     handle {
         reverse_proxy frontend:80
     }
