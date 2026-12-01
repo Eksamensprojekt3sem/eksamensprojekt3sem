@@ -21,6 +21,7 @@ class SecurityConfig {
                         .requestMatchers("/error", "/api/login", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/members").hasAnyRole("INSTRUCTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/members/*").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
                         .requestMatchers("/api/me").authenticated()
                         // plads til nye endpoints
                         .anyRequest().denyAll())
@@ -42,7 +43,4 @@ class SecurityConfig {
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
     }
-
-
-
 }
