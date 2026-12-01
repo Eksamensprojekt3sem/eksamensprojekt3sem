@@ -1,4 +1,5 @@
 import {showMembers} from "./member-list.js";
+import {initMemberSearch} from "./member-search.js";
 
 export function MemberListPage() {
     const div = document.createElement("div");
@@ -53,6 +54,7 @@ export function MemberListPage() {
     div.append(errorMessage);
 
     showMembers(memberList);
+    initMemberSearch(input, memberList)
 
     return div;
 
