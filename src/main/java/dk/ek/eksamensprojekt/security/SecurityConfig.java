@@ -23,6 +23,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/members").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/members/*").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/events").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/events").hasAnyRole("INSTRUCTOR", "ADMIN")
                         // plads til nye endpoints
                         .anyRequest().denyAll())

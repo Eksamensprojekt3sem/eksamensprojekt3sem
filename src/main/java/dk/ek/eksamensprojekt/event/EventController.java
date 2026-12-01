@@ -3,23 +3,30 @@ package dk.ek.eksamensprojekt.event;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/events")
 class EventController {
 
-    private final EventService eventService;
+    private final EventService service;
 
-    EventController(EventService eventService) {
-        this.eventService = eventService;
+    EventController(EventService service) {
+        this.service = service;
     }
 
     @PostMapping
     ResponseEntity<EventResponse> create(@Valid @RequestBody CreateEventRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.create(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    }
+
+    @GetMapping
+    ResponseEntity<List<EventResponse>> getByMonth(@RequestParam int year,
+                                                   @RequestParam int month,
+                                                   @RequestParam(required = false) EventType type,
+                                                   @RequestParam(required = false) Long teamId) {
+        return ResponseEntity.ok(service.getByMonth(year, month, type, teamId));
     }
 }
