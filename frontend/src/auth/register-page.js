@@ -1,4 +1,5 @@
-import {enterAuthLayout, buildBrand} from "./login-page.js";
+import {enterAuthLayout, buildBrand, buildAlert} from "./login-page.js";
+import {initRegisterForm} from "./register-form.js";
 
 export function RegisterPage() {
     enterAuthLayout();
@@ -20,7 +21,10 @@ export function RegisterPage() {
 
     const headline = document.createElement("h1");
     headline.textContent = "Opret konto";
-    body.append(headline);
+
+    const registerAlert = buildAlert("Kunne ikke oprette konto", "Noget gik galt. Prøv igen.");
+
+    body.append(headline, registerAlert.box);
 
     const form = document.createElement("form");
     form.id = "auth-register-form";
@@ -269,11 +273,6 @@ export function RegisterPage() {
     repeatPassword.append(repeatPasswordInput);
     form.append(repeatPassword);
 
-    const errorMessage = document.createElement("p");
-    errorMessage.className = "auth-register-error";
-    errorMessage.setAttribute("role", "alert");
-    form.append(errorMessage);
-
     const button = document.createElement("button");
     button.className = "btn btn--primary btn--block";
     button.type = "submit";
@@ -301,6 +300,8 @@ export function RegisterPage() {
 
     roleSelect.addEventListener("change", updateMemberSection);
     updateMemberSection();
+
+    initRegisterForm(form, registerAlert);
 
     return section;
 }
