@@ -1,3 +1,5 @@
+import {showMember} from "./member-detail.js";
+
 export function MemberPage({id}) {
     const element = document.createElement("section");
     element.className = "member-detail";
@@ -28,5 +30,6 @@ export function MemberPage({id}) {
     body.append(h1, label, belt);
     card.append(body);
     element.append(a, card);
+    showMember(element, id);
     return element;
 }

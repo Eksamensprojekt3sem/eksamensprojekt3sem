@@ -3,6 +3,7 @@ package dk.ek.eksamensprojekt.member;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 interface MemberRepository extends JpaRepository<Member, Long> {
 
@@ -10,4 +11,6 @@ interface MemberRepository extends JpaRepository<Member, Long> {
             String firstName,
             String lastName
     );
+
+    Optional<Member> findFirstByAccountId(Long accountId);
 }
