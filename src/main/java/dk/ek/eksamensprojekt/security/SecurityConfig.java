@@ -18,7 +18,7 @@ class SecurityConfig {
         http
                 .csrf(CsrfConfigurer::spa)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/error", "/api/login").permitAll()
+                        .requestMatchers("/error", "/api/login", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/members").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers("/api/me").authenticated()
