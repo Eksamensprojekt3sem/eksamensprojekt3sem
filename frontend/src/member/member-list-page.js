@@ -1,4 +1,4 @@
-
+import {showMembers} from "./member-list.js";
 
 export function MemberListPage() {
     const div = document.createElement("div");
@@ -52,7 +52,11 @@ export function MemberListPage() {
     div.append(emptyState);
     div.append(errorMessage);
 
+    showMembers(memberList);
+
     return div;
 
 }
+
+
 
