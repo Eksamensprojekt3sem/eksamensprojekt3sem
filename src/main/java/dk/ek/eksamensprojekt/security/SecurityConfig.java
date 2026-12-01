@@ -23,6 +23,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/members").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/members/*").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
                         .requestMatchers("/api/me").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/events").hasAnyRole("INSTRUCTOR", "ADMIN")
                         // plads til nye endpoints
                         .anyRequest().denyAll())
                 .formLogin(form -> form
