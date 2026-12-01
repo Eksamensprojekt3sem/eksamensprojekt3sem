@@ -1,4 +1,4 @@
-package dk.ek.eksamensprojekt.account;
+package dk.ek.eksamensprojekt.registration;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -10,17 +10,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/register")
-class AccountController {
+class RegistrationController {
 
-    private final AccountService accountService;
+    private final RegistrationService registrationService;
 
-    AccountController(AccountService accountService) {
-        this.accountService=accountService;
+    RegistrationController(RegistrationService registrationService) {
+        this.registrationService = registrationService;
     }
 
     @PostMapping
     ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
-         accountService.register(request);
-         return ResponseEntity.status(HttpStatus.CREATED).build();
+        registrationService.register(request);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

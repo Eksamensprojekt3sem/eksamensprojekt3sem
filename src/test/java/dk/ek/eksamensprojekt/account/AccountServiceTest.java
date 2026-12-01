@@ -47,10 +47,10 @@ class AccountServiceTest {
     @Test
     void register_saveAccountWithHashedPassword() {
         when(accountRepository.findByEmail("flemming@example.com")).thenReturn(Optional.empty());
-
         when(passwordEncoder.encode("hemmelig123")).thenReturn("hashed");
+        when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        accountService.register(new RegisterRequest("flemming@example.com", "hemmelig123", Role.MEMBER));
+        accountService.register("Flemming", "Baggersen", "flemming@example.com", "hemmelig123", Role.MEMBER);
 
         ArgumentCaptor<Account> captor = ArgumentCaptor.forClass(Account.class);
 
@@ -60,13 +60,24 @@ class AccountServiceTest {
     }
 
     @Test
+    void register_returnsIdOfSavedAccount() {
+        Account saved = mock(Account.class);
+        when(saved.getId()).thenReturn(5L);
+        when(passwordEncoder.encode("hemmelig123")).thenReturn("hashed");
+        when(accountRepository.save(any(Account.class))).thenReturn(saved);
+
+        Long id = accountService.register("Flemming", "Baggersen", "flemming@example.com", "hemmelig123", Role.MEMBER);
+
+        assertThat(id).isEqualTo(5L);
+    }
+
+    @Test
     void register_existingEmail_throwsConflict() {
 
-        Account existingAccount = Account.create("anna@example.com", "hashet-kodeord", Role.PARENT);
+        Account existingAccount = Account.create("Anna", "Andersen", "anna@example.com", "hashet-kodeord", Role.PARENT);
         when(accountRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(existingAccount));
-        RegisterRequest request = new RegisterRequest("anna@example.com", "kodeord123", Role.MEMBER);
 
-        assertThatThrownBy(() -> accountService.register(request))
+        assertThatThrownBy(() -> accountService.register("Anna", "Andersen", "anna@example.com", "kodeord123", Role.MEMBER))
                 .isInstanceOf(ConflictException.class);
 
         verify(accountRepository, never()).save(any());
@@ -74,10 +85,10 @@ class AccountServiceTest {
 
     @Test
     void register_saveAccountwithTheRightRole() {
-
         when(passwordEncoder.encode("hemmelig123")).thenReturn("hashed");
+        when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        accountService.register(new RegisterRequest("marcus@example.com", "hemmelig123", Role.PARENT));
+        accountService.register("Marcus", "Wahlgren", "marcus@example.com", "hemmelig123", Role.PARENT);
         ArgumentCaptor<Account> captor = ArgumentCaptor.forClass(Account.class);
 
         verify(accountRepository).save(captor.capture());
@@ -88,9 +99,7 @@ class AccountServiceTest {
     @Test
     void register_invalidRoleAdmin_throwsInvalidInput() {
 
-        RegisterRequest request = new RegisterRequest("marcus@example.com", "Hemmelig123", Role.ADMIN);
-
-        assertThatThrownBy(() -> accountService.register(request))
+        assertThatThrownBy(() -> accountService.register("Marcus", "Wahlgren", "marcus@example.com", "Hemmelig123", Role.ADMIN))
                 .isInstanceOf(InvalidInputException.class);
 
         verify(accountRepository, never()).save(any());
@@ -99,9 +108,7 @@ class AccountServiceTest {
     @Test
     void register_invalidRoleInstructor_throwsInvalidInput() {
 
-        RegisterRequest request = new RegisterRequest("marcus@example.com", "seacret123", Role.INSTRUCTOR);
-
-        assertThatThrownBy(() -> accountService.register(request))
+        assertThatThrownBy(() -> accountService.register("Marcus", "Wahlgren", "marcus@example.com", "seacret123", Role.INSTRUCTOR))
                 .isInstanceOf(InvalidInputException.class);
 
         verify(accountRepository, never()).save(any());

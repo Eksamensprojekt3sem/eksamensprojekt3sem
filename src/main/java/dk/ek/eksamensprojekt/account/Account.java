@@ -13,6 +13,12 @@ class Account {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
+    private String firstName;
+
+    @Column(nullable = false)
+    private String lastName;
+
     @Column(nullable = false, unique = true)
     private String email;
 
@@ -27,7 +33,10 @@ class Account {
         // required by JPA
     }
 
-    private Account(String email, String passwordHash, Role role) {
+    private Account(String firstName, String lastName, String email,
+                    String passwordHash, Role role) {
+        this.firstName = requireNotBlank(firstName, "En konto skal have et fornavn.");
+        this.lastName = requireNotBlank(lastName, "En konto skal have et efternavn.");
         this.email = normalizeEmail(email);
         this.passwordHash = requireNotBlank(passwordHash, "En konto skal have en adgangskode.");
         if (role == null) {
@@ -36,13 +45,13 @@ class Account {
         this.role = role;
     }
 
-    static Account create(String email, String passwordHash, Role role) {
-        return new Account(email, passwordHash, role);
+    static Account create(String firstName, String lastName, String email,
+                          String passwordHash, Role role) {
+        return new Account(firstName, lastName, email, passwordHash, role);
     }
 
     static String normalizeEmail(String email) {
         return requireNotBlank(email, "En konto skal have en e-mail.")
-                .trim()
                 .toLowerCase(Locale.ROOT);
     }
 
@@ -50,7 +59,7 @@ class Account {
         if (value == null || value.isBlank()) {
             throw new InvalidInputException(message);
         }
-        return value;
+        return value.trim();
     }
 
     Long getId() {
