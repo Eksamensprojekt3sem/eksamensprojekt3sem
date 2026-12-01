@@ -30,21 +30,23 @@ class AccountInitData implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        seed("admin@example.dk", adminPassword, Role.ADMIN);
-        seed("instructor@example.dk", instructorPassword, Role.INSTRUCTOR);
-        seed("member1@example.dk", memberParentPassword, Role.MEMBER);
-        seed("member2@example.dk", memberParentPassword, Role.MEMBER);
-        seed("parent1@example.dk", memberParentPassword, Role.PARENT);
-        seed("parent2@example.dk", memberParentPassword, Role.PARENT);
+        seed("Flemming", "Baggesen", "admin@example.dk", adminPassword, Role.ADMIN);
+        seed("Ida", "Instruktør", "instructor@example.dk", instructorPassword, Role.INSTRUCTOR);
+        seed("Mads", "Medlem", "member1@example.dk", memberParentPassword, Role.MEMBER);
+        seed("Mia", "Medlem", "member2@example.dk", memberParentPassword, Role.MEMBER);
+        seed("Peter", "Forælder", "parent1@example.dk", memberParentPassword, Role.PARENT);
+        seed("Pia", "Forælder", "parent2@example.dk", memberParentPassword, Role.PARENT);
     }
 
-    private void seed(String email, String rawPassword, Role role) {
+    private void seed(String firstName, String lastName, String email,
+                      String rawPassword, Role role) {
         if (accountRepository.findByEmail(Account.normalizeEmail(email)).isPresent()) {
             return;
         }
         if (rawPassword == null || rawPassword.isBlank()) {
             throw new IllegalStateException("Adgangskode til " + email + " mangler i .env");
         }
-        accountRepository.save(Account.create(email, passwordEncoder.encode(rawPassword), role));
+        accountRepository.save(Account.create(firstName, lastName, email,
+                passwordEncoder.encode(rawPassword), role));
     }
 }

@@ -29,19 +29,20 @@ class AccountService implements AccountApi {
                 .getId();
     }
 
+    @Override
     @Transactional
-    void register(RegisterRequest request) {
-        if (!SELF_REGISTRABLE_ROLES.contains(request.role())) {
+    public Long register(String firstName, String lastName, String email, String password, Role role) {
+        if (!SELF_REGISTRABLE_ROLES.contains(role)) {
             throw new InvalidInputException("Du kan kun oprette dig som medlem eller som forælder");
         }
 
-        String email = Account.normalizeEmail(request.email());
-        if (accountRepository.findByEmail(email).isPresent()) {
+        String normalizedEmail = Account.normalizeEmail(email);
+        if (accountRepository.findByEmail(normalizedEmail).isPresent()) {
             throw new ConflictException("Emailen findes allerede");
         }
 
-        accountRepository.save(Account.create(email,
-                passwordEncoder.encode(request.password()),
-                request.role()));
+        Account saved = accountRepository.save(Account.create(firstName, lastName, normalizedEmail,
+                passwordEncoder.encode(password), role));
+        return saved.getId();
     }
 }

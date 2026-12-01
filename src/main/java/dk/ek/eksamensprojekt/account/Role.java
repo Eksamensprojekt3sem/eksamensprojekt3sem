@@ -1,6 +1,6 @@
 package dk.ek.eksamensprojekt.account;
 
-enum Role {
+public enum Role {
     ADMIN,
     INSTRUCTOR,
     MEMBER,
