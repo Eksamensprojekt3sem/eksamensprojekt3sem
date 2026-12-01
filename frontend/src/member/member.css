@@ -4,3 +4,8 @@
 .member-belt {
     align-self: flex-start;
 }
+
+#member-list {
+    min-height: 20rem;
+
+}
