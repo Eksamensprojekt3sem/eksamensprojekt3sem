@@ -58,7 +58,7 @@ export function buildBrand() {
 }
 
 // Bygger fejlbesked boksen
-function buildAlert() {
+export function buildAlert(titleText, defaultText) {
     const box = document.createElement("div");
     box.className = "alert alert--danger";
     box.setAttribute("role", "alert");
@@ -66,11 +66,11 @@ function buildAlert() {
 
     const title = document.createElement("p");
     title.className = "alert__title";
-    title.textContent = "Kunne ikke logge ind";
+    title.textContent = titleText;
 
     const text = document.createElement("p");
     text.className = "alert__text";
-    text.textContent = "E-mail eller adgangskode er forkert. Prøv igen.";
+    text.textContent = defaultText;
 
     // Titel og tekst ligger i én div, så de fylder én kolonne ved siden af ikonet
     const content = document.createElement("div");
@@ -148,7 +148,7 @@ export function LoginPage() {
     title.id = "login-title";
     title.textContent = "Log ind";
 
-    const loginAlert = buildAlert();
+    const loginAlert = buildAlert("Kunne ikke logge ind", "E-mail eller adgangskode er forkert. Prøv igen.");
 
     const submitBtn = document.createElement("button");
     submitBtn.className = "btn btn--block btn--primary";
