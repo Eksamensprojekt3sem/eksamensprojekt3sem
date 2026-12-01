@@ -3,8 +3,11 @@ package dk.ek.eksamensprojekt.member;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.web.bind.annotation.*;
-
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
@@ -37,7 +40,11 @@ class MemberController {
         return ResponseEntity.ok(member);
     }
 
+    @GetMapping("/mine")
+    ResponseEntity<MemberResponse> getMine(Authentication authentication) {
+        String email = authentication.getName();
 
-
-
+        MemberResponse member = memberService.getMine(email);
+        return ResponseEntity.ok(member);
+    }
 }
