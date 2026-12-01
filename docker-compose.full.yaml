@@ -9,8 +9,6 @@ services:
       MYSQL_USER: ${DB_USERNAME:?Set DB_USERNAME in .env}
       MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
-    ports:
-      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -26,6 +24,9 @@ services:
       DB_URL: jdbc:mysql://db:3306/eksamensprojekt
       DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD in .env}
+      SEED_INSTRUCTOR_PASSWORD: ${SEED_INSTRUCTOR_PASSWORD:?Set SEED_INSTRUCTOR_PASSWORD in .env}
+      SEED_MEMBER_PASSWORD: ${SEED_MEMBER_PASSWORD:?Set SEED_MEMBER_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy
