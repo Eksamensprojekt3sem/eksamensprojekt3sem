@@ -11,11 +11,18 @@ function renderNav() {
     const list = document.querySelector("#nav");
     list.replaceChildren(); // tøm listen, så menuen ikke bliver dobbelt
 
+    const user = getUser();
+
     for (const page of pages) {
         // Sider med nav: false skal ikke vises i menuen
         if (!page.nav) {
             continue;
         }
+
+        if (page.roles && (!user || !page.roles.some(role => user.roles.includes(role)))) {
+            continue;
+        }
+
 
         const a = document.createElement("a");
         a.className = "nav__link";
@@ -58,6 +65,9 @@ async function render(pageComponent, data) {
     leaveAuthLayout();
     const el = await pageComponent(data); // siden bygges (nogle venter på data) --- siden får fx { id: "1" }
 
+    // Menuen bygges, før routeren starter, så linkene er med, når siden vises første gang
+    renderNav();
+
     app.replaceChildren(el); // erstat det gamle indhold med den nye side
 
     // Links på den nye side skal også håndteres af Navigo
@@ -78,11 +88,15 @@ function allowed(page) {
         return false;
     }
 
+    const user = getUser();
+
+    if (page.roles && (!user || !page.roles.some(role => user.roles.includes(role)))) {
+        router.navigate("/");
+        return false;
+    }
+
     return true;
 }
-
-// Menuen bygges, før routeren starter, så linkene er med, når siden vises første gang
-renderNav();
 
 // En rute for hver side i listen. Vagten tjekker, før siden vises
 for (const page of pages) {
