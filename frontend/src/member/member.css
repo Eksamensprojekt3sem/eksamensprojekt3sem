@@ -9,3 +9,19 @@
     min-height: 20rem;
 
 }
+
+.member-list-page .page-header {
+    margin-bottom: 0;
+}
+
+.member-list-page .form-field {
+    max-width: 28rem;
+}
+
+#member-list .table th:first-child {
+    width: 46%;
+}
+
+#member-list .table th:nth-child(2) {
+    width: 25%;
+}
