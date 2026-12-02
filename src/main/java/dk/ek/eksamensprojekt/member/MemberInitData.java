@@ -16,8 +16,8 @@ class MemberInitData implements CommandLineRunner {
     private final AccountApi accountApi;
 
     MemberInitData(MemberRepository memberRepository, AccountApi accountApi) {
-        this.memberRepository=memberRepository;
-        this.accountApi=accountApi;
+        this.memberRepository = memberRepository;
+        this.accountApi = accountApi;
     }
 
     @Override

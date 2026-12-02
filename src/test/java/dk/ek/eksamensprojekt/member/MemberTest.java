@@ -69,4 +69,37 @@ class MemberTest {
         assertThrows(InvalidInputException.class, () -> Member.create(1L, "Peter", "Pedal", BIRTH_DATE,
                 " ", "2500", "Valby", null, BeltGrade.DAN_1));
     }
+
+    @Test
+    void ageOnTheDayBeforeBirthdayIsStillYounger() {
+        Member member = memberBornOnBirthDate();
+
+        assertEquals(15, member.ageOn(LocalDate.of(2025, 12, 31)));
+    }
+
+    @Test
+    void ageOnBirthdayTurnsOlder() {
+        Member member = memberBornOnBirthDate();
+
+        assertEquals(20, member.ageOn(LocalDate.of(2030, 1, 1)));
+    }
+
+    @Test
+    void ageTheDayAfterBirthdayStaysTheSame() {
+        Member member = memberBornOnBirthDate();
+
+        assertEquals(20, member.ageOn(LocalDate.of(2030, 1, 2)));
+    }
+
+    @Test
+    void ageIsZeroWhenBornToday() {
+        Member member = memberBornOnBirthDate();
+
+        assertEquals(0, member.ageOn(LocalDate.of(2010, 1, 1)));
+    }
+
+    private Member memberBornOnBirthDate() {
+        return Member.create(1L, "Peter", "Pedal", BIRTH_DATE,
+                "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1);
+    }
 }
