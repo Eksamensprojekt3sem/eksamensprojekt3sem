@@ -43,7 +43,7 @@ class MemberService implements MemberApi {
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Medlemmet blev ikke fundet."));
 
-        return toMemberInfo(member);
+        return MemberInfo.from(member);
     }
 
     @Override
@@ -51,7 +51,7 @@ class MemberService implements MemberApi {
 
         return memberRepository.findAllById(ids)
                 .stream()
-                .map(this::toMemberInfo)
+                .map(MemberInfo::from)
                 .toList();
     }
 
@@ -60,7 +60,7 @@ class MemberService implements MemberApi {
 
         return memberRepository.findAll()
                 .stream()
-                .map(this::toMemberInfo)
+                .map(MemberInfo::from)
                 .toList();
     }
 
@@ -96,14 +96,5 @@ class MemberService implements MemberApi {
                 .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
 
         return MemberResponse.from(member);
-    }
-
-    private MemberInfo toMemberInfo(Member member) {
-        return new MemberInfo(
-                member.getId(),
-                member.getFirstName(),
-                member.getLastName(),
-                member.getBeltGrade()
-        );
     }
 }
