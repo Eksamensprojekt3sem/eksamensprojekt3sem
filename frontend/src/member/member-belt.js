@@ -12,12 +12,12 @@ export function getBeltColor(beltGrade) {
     const colors = {
         KYU_10: "belt--white",
         KYU_9: "belt--yellow",
-        KYU_8: "belt--yellow",
-        KYU_7: "belt--orange",
+        KYU_8: "belt--orange",
+        KYU_7: "belt--green",
         KYU_6: "belt--green",
-        KYU_5: "belt--green",
+        KYU_5: "belt--purple",
         KYU_4: "belt--purple",
-        KYU_3: "belt--purple",
+        KYU_3: "belt--brown",
         KYU_2: "belt--brown",
         KYU_1: "belt--brown"
     };
