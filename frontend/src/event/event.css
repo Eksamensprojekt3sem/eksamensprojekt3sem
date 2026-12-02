@@ -1,0 +1,7 @@
+.event-calendar-filters {
+    margin-bottom: var(--sp-4);
+}
+
+.event-calendar-card {
+    overflow: hidden;
+}
