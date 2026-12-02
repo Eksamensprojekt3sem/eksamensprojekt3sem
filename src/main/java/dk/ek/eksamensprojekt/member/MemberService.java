@@ -89,6 +89,15 @@ class MemberService implements MemberApi {
         return MemberResponse.from(member);
     }
 
+    MemberResponse getMine(String callerEmail) {
+        Long callerAccountId = accountApi.getAccountId(callerEmail);
+
+        Member member = memberRepository.findFirstByAccountId(callerAccountId)
+                .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
+
+        return MemberResponse.from(member);
+    }
+
     private MemberInfo toMemberInfo(Member member) {
         return new MemberInfo(
                 member.getId(),
