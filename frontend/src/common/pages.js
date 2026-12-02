@@ -3,6 +3,7 @@ import {LoginPage} from "../auth/login-page.js";
 import {MemberPage} from "../member/member-page.js";
 import {MemberListPage} from "../member/member-list-page.js";
 import {RegisterPage} from "../auth/register-page.js";
+import {EventCreatePage} from "../event/event-create-page.js";
 import {EventCalendarPage} from "../event/event-calendar-page.js";
 
 export function NotFoundPage() {
@@ -26,4 +27,5 @@ export const pages = [
     {path: "/members", label: "Medlemmer", icon: "i-users", nav: true, roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"], render: MemberListPage},
     {path: "/register", label: "Opret konto", icon: "i-user", nav: false, public: true, render: RegisterPage},
     {path: "/events", label: "Kalender", icon: "i-calendar", nav: true, render: EventCalendarPage},
+    {path: "/events/new", label: "Opret event", icon: "i-plus", nav: false, roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"], render: EventCreatePage},
 ];

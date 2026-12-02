@@ -1,9 +1,22 @@
+.event-create {
+    max-width: 720px;
+}
+
 .event-calendar-filters {
     margin-bottom: var(--sp-4);
 }
-
+.event-time-row {
+    display: grid;
+    gap: 1rem;
+}
 .event-calendar-card {
     overflow: hidden;
+}
+
+@media (min-width: 640px) {
+    .event-time-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 .event-calendar-filters .event-calendar-create {
