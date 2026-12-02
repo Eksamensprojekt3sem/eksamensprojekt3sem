@@ -1,32 +1,28 @@
 // KYU_5 -> "5. Kyu", DAN_1 -> "1. Dan"
 export function formatBelt(beltGrade) {
     const [type, number] = beltGrade.split("_");
+
     return number + ". " + (type === "KYU" ? "Kyu" : "Dan");
 }
 
-// KYU_10 -> "white", KYU_5 -> "purple", DAN_1 -> "dan" (klassen hedder belt--<farve> i app.css)
-export function beltColor(beltGrade) {
-    const [type, number] = beltGrade.split("_");
-    const kyu = Number(number);
+// KYU_5 -> "belt--purple", DAN_1 -> "belt--dan" (klasserne findes i app.css)
+export function getBeltColor(beltGrade) {
+    if (beltGrade.startsWith("DAN_")) {
+        return "belt--dan";
+    }
 
-    if (type === "DAN") {
-        return "dan";
-    }
-    if (kyu === 10) {
-        return "white";
-    }
-    if (kyu === 9) {
-        return "yellow";
-    }
-    if (kyu === 8) {
-        return "orange";
-    }
-    if (kyu >= 6) {
-        return "green";
-    }
-    if (kyu >= 4) {
-        return "purple";
-    }
-    return "brown";
+    const colors = {
+        KYU_10: "belt--white",
+        KYU_9: "belt--yellow",
+        KYU_8: "belt--orange",
+        KYU_7: "belt--green",
+        KYU_6: "belt--green",
+        KYU_5: "belt--purple",
+        KYU_4: "belt--purple",
+        KYU_3: "belt--brown",
+        KYU_2: "belt--brown",
+        KYU_1: "belt--brown"
+    };
+
+    return colors[beltGrade] ?? "belt--white";
 }
-
