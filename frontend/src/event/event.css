@@ -5,3 +5,8 @@
 .event-calendar-card {
     overflow: hidden;
 }
+
+.event-calendar-filters .event-calendar-create {
+    margin-left: auto;
+    align-self: flex-end;
+}
