@@ -1,4 +1,5 @@
 import {buildAlert} from "../auth/login-page.js";
+import {initEventCreateForm} from "./event-create.js";
 
 const MAIN_FIELDS = [
     {
@@ -229,5 +230,6 @@ export function EventCreatePage() {
 
     form.append(header, body, buildFooter());
     section.append(goBack, h1, form);
+    initEventCreateForm(form, eventAlert);
     return section;
 }
