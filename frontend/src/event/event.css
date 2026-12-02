@@ -1,0 +1,14 @@
+.event-create {
+    max-width: 720px;
+}
+
+.event-time-row {
+    display: grid;
+    gap: 1rem;
+}
+
+@media (min-width: 640px) {
+    .event-time-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
