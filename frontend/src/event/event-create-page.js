@@ -1,3 +1,5 @@
+import {buildAlert} from "../auth/login-page.js";
+
 const MAIN_FIELDS = [
     {
         kind: "select",
@@ -200,7 +202,30 @@ export function EventCreatePage() {
 
     const body = document.createElement("div");
     body.className = "card__body stack";
-    body.append(...MAIN_FIELDS.map(buildField), buildTimeRow(), buildRegistrationField());
+    const eventAlert = buildAlert("Kunne ikke oprette event", "Noget gik galt. Prøv igen.");
+    body.append(eventAlert.box, ...MAIN_FIELDS.map(buildField), buildTimeRow(), buildRegistrationField());
+
+    const dateInput = body.querySelector("#event-date");
+    const startInput = body.querySelector("#event-start-time");
+    const endInput = body.querySelector("#event-end-time");
+
+// Ingen dato i fortiden
+    const today = new Date().toLocaleDateString("sv-SE");
+    dateInput.min = today;
+
+// Hvis datoen er i dag, må Fra ikke være tidligere end nu
+    dateInput.addEventListener("change", () => {
+        if (dateInput.value === today) {
+            startInput.min = new Date().toTimeString().slice(0, 5);
+        } else {
+            startInput.min = "";
+        }
+    });
+
+// Til må ikke være før Fra
+    startInput.addEventListener("change", () => {
+        endInput.min = startInput.value;
+    });
 
     form.append(header, body, buildFooter());
     section.append(goBack, h1, form);
