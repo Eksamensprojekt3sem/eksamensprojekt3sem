@@ -7,7 +7,7 @@ export function fetchEvents(year, month, type, team) {
     }
 
     if(team) {
-        params.set("team", team);
+        params.set("teamId", team);
     }
 
     return getJSON(`/api/events?${params}`);
