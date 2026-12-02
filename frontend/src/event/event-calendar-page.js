@@ -1,3 +1,6 @@
+import { showMonth } from "./event-calendar.js";
+import {createIcon} from "../common/router.js";
+
 const EVENT_TYPES = [
     { value: "", label: "Alle typer" },
     { value: "TRAINING", label: "Træning" },
@@ -46,16 +49,16 @@ function createFilter(id, labelText, options, disabled = false) {
 export function EventCalendarPage() {
     const page = createEl("section");
 
-    // Overskrift + "Opret event" (skjult som standard, SCRIPT-tasken viser det)
     const header = createEl("header", "page-header");
     const title = createEl("h1", null, "Kalender");
 
-    const createLink = createEl("a", "btn btn--primary", "Opret event");
+    const createLink = createEl("a", "btn btn--primary event-calendar-create");
     createLink.id = "event-calendar-create-link";
     createLink.href = "/events/new";
     createLink.hidden = true;
+    createLink.append(createIcon("i-plus"), "Opret event");
 
-    header.append(title, createLink);
+    header.append(title);
 
     // Måned-navigation
     const head = createEl("div", "calendar__head");
@@ -69,7 +72,7 @@ export function EventCalendarPage() {
     const filters = createEl("div", "filters event-calendar-filters");
     filters.append(
         createFilter("event-calendar-type", "Eventtype", EVENT_TYPES),
-        createFilter("event-calendar-team", "Hold", [{ value: "", label: "Kommer senere" }], true)
+        createFilter("event-calendar-team", "Hold", [{ value: "", label: "Kommer senere" }], true), createLink
     );
 
     // Fejlbesked
@@ -78,7 +81,7 @@ export function EventCalendarPage() {
     error.setAttribute("role", "alert");
     error.hidden = true;
 
-    // Gitter: ugedage, og SCRIPT-tasken tilføjer dagene efter dem
+    // Gitter: ugedage
     const card = createEl("section", "card card--flush event-calendar-card");
 
     const grid = createEl("div", "calendar__grid event-calendar-grid");
@@ -89,5 +92,9 @@ export function EventCalendarPage() {
     card.appendChild(grid);
 
     page.append(header, head, filters, error, card);
+
+    const now = new Date();
+    showMonth(now.getFullYear(), now.getMonth() + 1, null, null);
+
     return page;
 }
