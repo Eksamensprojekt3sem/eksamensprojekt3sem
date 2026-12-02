@@ -1,4 +1,4 @@
-
+import {router} from "../common/router.js";
 import {fetchMembers} from "./member-api.js";
 
 export function renderMemberList(container, members) {
@@ -17,7 +17,11 @@ export function renderMemberList(container, members) {
         card.className = "member-card";
 
         const name = document.createElement("p");
-        name.textContent = member.firstName + " " + member.lastName;
+        const link = document.createElement("a");
+        link.textContent = member.firstName + " " + member.lastName;
+        link.href = "/members/" + member.id;
+        link.setAttribute("data-navigo", "");
+        name.append(link);
 
         const belt = document.createElement("span");
         belt.textContent = member.beltGrade;
@@ -25,6 +29,7 @@ export function renderMemberList(container, members) {
         card.append(name, belt);
         container.append(card);
     }
+    router.updatePageLinks();
 }
 
     export async function showMembers(container) {
