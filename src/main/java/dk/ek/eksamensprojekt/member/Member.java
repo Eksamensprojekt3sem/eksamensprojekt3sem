@@ -4,6 +4,7 @@ import dk.ek.eksamensprojekt.common.InvalidInputException;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
+import java.time.Period;
 
 @Entity
 @Table(name = "members")
@@ -138,6 +139,10 @@ class Member {
 
     LocalDate getBirthDate() {
         return birthDate;
+    }
+
+    int ageOn(LocalDate today) {
+        return Period.between(birthDate, today).getYears();
     }
 
     String getAddress() {

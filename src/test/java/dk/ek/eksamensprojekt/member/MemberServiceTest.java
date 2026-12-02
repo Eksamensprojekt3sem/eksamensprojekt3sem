@@ -41,6 +41,7 @@ class MemberServiceTest {
         when(member.getFirstName()).thenReturn("Lone");
         when(member.getLastName()).thenReturn("Jensen");
         when(member.getBeltGrade()).thenReturn(BeltGrade.KYU_5);
+        when(member.ageOn(any(LocalDate.class))).thenReturn(43);
         when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
         when(accountApi.getAccountId("lone@example.dk")).thenReturn(7L);
 
@@ -48,7 +49,7 @@ class MemberServiceTest {
         MemberResponse result = memberService.getById(1L, "lone@example.dk", false);
 
         // Assert
-        assertEquals(new MemberResponse(1L, "Lone", "Jensen", BeltGrade.KYU_5), result);
+        assertEquals(new MemberResponse(1L, "Lone", "Jensen", BeltGrade.KYU_5, 43), result);
     }
 
     @Test
@@ -69,6 +70,7 @@ class MemberServiceTest {
         when(member.getFirstName()).thenReturn("Lasse");
         when(member.getLastName()).thenReturn("Nordvik");
         when(member.getBeltGrade()).thenReturn(BeltGrade.KYU_2);
+        when(member.ageOn(any(LocalDate.class))).thenReturn(34);
         when(memberRepository.findById(3L)).thenReturn(Optional.of(member));
         when(accountApi.getAccountId("morten@example.dk")).thenReturn(5L);
 
@@ -76,7 +78,7 @@ class MemberServiceTest {
         MemberResponse result = memberService.getById(3L, "morten@example.dk", false);
 
         // Assert
-        assertEquals(new MemberResponse(3L, "Lasse", "Nordvik", BeltGrade.KYU_2), result);
+        assertEquals(new MemberResponse(3L, "Lasse", "Nordvik", BeltGrade.KYU_2, 34), result);
     }
 
     @Test
@@ -100,13 +102,14 @@ class MemberServiceTest {
         when(member.getFirstName()).thenReturn("Louise");
         when(member.getLastName()).thenReturn("Nielsen");
         when(member.getBeltGrade()).thenReturn(BeltGrade.KYU_6);
+        when(member.ageOn(any(LocalDate.class))).thenReturn(20);
         when(memberRepository.findById(4L)).thenReturn(Optional.of(member));
 
         // Act
         MemberResponse result = memberService.getById(4L, "instructor@example.dk", true);
 
         // Assert
-        assertEquals(new MemberResponse(4L, "Louise", "Nielsen", BeltGrade.KYU_6), result);
+        assertEquals(new MemberResponse(4L, "Louise", "Nielsen", BeltGrade.KYU_6, 20), result);
     }
 
     @Test
@@ -117,13 +120,14 @@ class MemberServiceTest {
         when(member.getFirstName()).thenReturn("Nicklas");
         when(member.getLastName()).thenReturn("Madsen");
         when(member.getBeltGrade()).thenReturn(BeltGrade.KYU_10);
+        when(member.ageOn(any(LocalDate.class))).thenReturn(10);
         when(memberRepository.findById(5L)).thenReturn(Optional.of(member));
 
         // Act
         MemberResponse result = memberService.getById(5L, "admin@example.dk", true);
 
         // Assert
-        assertEquals(new MemberResponse(5L, "Nicklas", "Madsen", BeltGrade.KYU_10), result);
+        assertEquals(new MemberResponse(5L, "Nicklas", "Madsen", BeltGrade.KYU_10, 10), result);
     }
 
     @Test
