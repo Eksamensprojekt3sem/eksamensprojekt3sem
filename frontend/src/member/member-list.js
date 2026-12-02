@@ -1,4 +1,4 @@
-
+import {router} from "../common/router.js";
 import {fetchMembers} from "./member-api.js";
 import {formatBelt, getBeltColor} from "./member-belt.js";
 
@@ -45,9 +45,11 @@ export function renderMemberList(container, members) {
         avatar.textContent = member.firstName.charAt(0) + member.lastName.charAt(0);
         avatar.setAttribute("aria-hidden", "true");
 
-        const name = document.createElement("span");
+        const name = document.createElement("a");
         name.className = "member__name";
         name.textContent = member.firstName + " " + member.lastName;
+        name.href = "/members/" + member.id;
+        name.setAttribute("data-navigo", "");
 
         memberInfo.append(avatar, name);
         nameCell.append(memberInfo);
@@ -73,30 +75,29 @@ export function renderMemberList(container, members) {
 
     table.append(thead, tbody);
     container.append(table);
+    router.updatePageLinks();
 }
 
-
-    export async function showMembers(container) {
-        try {
-            const members = await fetchMembers();
-            renderMemberList(container, members);
-        } catch (error) {
-            if (error.status === 401) {
-                return;
-            }
-
-            container.replaceChildren();
-
-            const errorText = document.createElement("p");
-            errorText.className = "error";
-
-            if (error.status === 403) {
-                errorText.textContent = "Du har ikke adgang til medlemmerne";
-            } else {
-                errorText.textContent = error.message;
-            }
-
-            container.append(errorText);
+export async function showMembers(container) {
+    try {
+        const members = await fetchMembers();
+        renderMemberList(container, members);
+    } catch (error) {
+        if (error.status === 401) {
+            return;
         }
 
+        container.replaceChildren();
+
+        const errorText = document.createElement("p");
+        errorText.className = "error";
+
+        if (error.status === 403) {
+            errorText.textContent = "Du har ikke adgang til medlemmerne";
+        } else {
+            errorText.textContent = error.message;
+        }
+
+        container.append(errorText);
     }
+}

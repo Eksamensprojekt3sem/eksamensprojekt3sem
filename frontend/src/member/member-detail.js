@@ -2,7 +2,6 @@
 import {fetchMember} from "./member-api.js";
 import {formatBelt, getBeltColor} from "./member-belt.js";
 
-
 // Henter medlemmet og skriver navn og bæltegrad ind på medlemssiden
 export async function showMember(container, id){
     const name = container.querySelector("h1");
