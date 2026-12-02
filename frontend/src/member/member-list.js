@@ -1,5 +1,6 @@
 import {router} from "../common/router.js";
 import {fetchMembers} from "./member-api.js";
+import {formatBelt, beltColor} from "./member-belt.js";
 
 export function renderMemberList(container, members) {
     container.replaceChildren();
@@ -24,7 +25,9 @@ export function renderMemberList(container, members) {
         name.append(link);
 
         const belt = document.createElement("span");
-        belt.textContent = member.beltGrade;
+        belt.className = "badge belt";
+        belt.textContent = formatBelt(member.beltGrade);
+        belt.classList.add("belt--" + beltColor(member.beltGrade));
 
         card.append(name, belt);
         container.append(card);
