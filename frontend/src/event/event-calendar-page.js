@@ -1,6 +1,7 @@
 import { showMonth } from "./event-calendar.js";
 import {createIcon} from "../common/router.js";
 import {initEventFilter} from "./event-filter.js";
+import {initMonthNavigation} from "./event-month-nav.js";
 
 const EVENT_TYPES = [
     { value: "", label: "Alle typer" },
@@ -98,6 +99,8 @@ export function EventCalendarPage() {
     showMonth(now.getFullYear(), now.getMonth() + 1, null, null);
 
     initEventFilter(page);
+
+    initMonthNavigation(page);
 
     return page;
 }
