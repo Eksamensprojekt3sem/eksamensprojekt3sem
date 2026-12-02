@@ -1,5 +1,6 @@
 
 import {fetchMembers} from "./member-api.js";
+import {formatBelt, getBeltColor} from "./member-belt.js";
 
 export function renderMemberList(container, members) {
     container.replaceChildren();
@@ -12,20 +13,68 @@ export function renderMemberList(container, members) {
         return;
     }
 
-    for (const member of members) {
-        const card = document.createElement("div");
-        card.className = "member-card";
+    const table = document.createElement("table");
+    table.className = "table table--stack";
 
-        const name = document.createElement("p");
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+
+    for ( const heading of ["Navn", "Bæltegrad", "Hold"]) {
+        const th = document.createElement("th");
+        th.textContent = heading;
+        th.scope = "col";
+        headerRow.append(th);
+    }
+
+    thead.append(headerRow);
+
+    const tbody = document.createElement("tbody");
+
+    for (const member of members) {
+        const row = document.createElement("tr");
+        row.className = "member-card";
+
+        const nameCell = document.createElement("td");
+        nameCell.className = "cell-member";
+
+        const memberInfo = document.createElement("div");
+        memberInfo.className = "member";
+
+        const avatar = document.createElement("span");
+        avatar.className = "avatar";
+        avatar.textContent = member.firstName.charAt(0) + member.lastName.charAt(0);
+        avatar.setAttribute("aria-hidden", "true");
+
+        const name = document.createElement("span");
+        name.className = "member__name";
         name.textContent = member.firstName + " " + member.lastName;
 
-        const belt = document.createElement("span");
-        belt.textContent = member.beltGrade;
+        memberInfo.append(avatar, name);
+        nameCell.append(memberInfo);
 
-        card.append(name, belt);
-        container.append(card);
+        const beltCell = document.createElement("td");
+        beltCell.dataset.label = "Bæltegrad";
+
+        const belt = document.createElement("span");
+        belt.className = "badge belt";
+        belt.classList.add(getBeltColor(member.beltGrade));
+        belt.textContent = formatBelt(member.beltGrade);
+
+        beltCell.append(belt);
+
+        const teamCell = document.createElement("td");
+        teamCell.dataset.label = "Hold";
+        teamCell.className = "text-muted";
+        teamCell.textContent = "Kommer snart";
+
+        row.append(nameCell, beltCell, teamCell);
+        tbody.append(row);
     }
+
+    table.append(thead, tbody);
+    container.append(table);
 }
+
 
     export async function showMembers(container) {
         try {

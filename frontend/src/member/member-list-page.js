@@ -35,7 +35,7 @@ export function MemberListPage() {
     div.append(formField);
 
     const memberList = document.createElement("div");
-    memberList.className = "card";
+    memberList.className = "card table-wrap";
     memberList.id = "member-list";
 
     div.append(memberList);
