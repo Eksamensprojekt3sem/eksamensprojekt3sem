@@ -20,11 +20,12 @@ export function renderTeamList(teams) {
         const div = document.createElement("div");
         div.className = "list__main";
 
-        const strong = document.createElement("strong");
+        const strong = document.createElement("div");
+        strong.className = "member__name";
         strong.textContent = team.name;
 
-        const small = document.createElement("small");
-        small.className = "text-muted";
+        const small = document.createElement("div");
+        small.className = "member__sub";
         small.textContent = team.description;
         div.append(strong, small);
         li.append(span, div);
