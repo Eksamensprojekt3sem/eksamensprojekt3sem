@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -44,5 +45,13 @@ class AccountService implements AccountApi {
         Account saved = accountRepository.save(Account.create(firstName, lastName, normalizedEmail,
                 passwordEncoder.encode(password), role));
         return saved.getId();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> getAccountIdsByRole(Role role) {
+        return accountRepository.findByRole(role).stream()
+                .map(Account::getId)
+                .toList();
     }
 }

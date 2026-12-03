@@ -11,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +51,7 @@ class AccountServiceTest {
         when(passwordEncoder.encode("hemmelig123")).thenReturn("hashed");
         when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        accountService.register("Flemming", "Baggersen", "flemming@example.com", "hemmelig123", Role.MEMBER);
+        accountService.register("Flemming", "Hansen", "flemming@example.com", "hemmelig123", Role.MEMBER);
 
         ArgumentCaptor<Account> captor = ArgumentCaptor.forClass(Account.class);
 
@@ -66,7 +67,7 @@ class AccountServiceTest {
         when(passwordEncoder.encode("hemmelig123")).thenReturn("hashed");
         when(accountRepository.save(any(Account.class))).thenReturn(saved);
 
-        Long id = accountService.register("Flemming", "Baggersen", "flemming@example.com", "hemmelig123", Role.MEMBER);
+        Long id = accountService.register("Flemming", "Hansen", "flemming@example.com", "hemmelig123", Role.MEMBER);
 
         assertThat(id).isEqualTo(5L);
     }
@@ -88,7 +89,7 @@ class AccountServiceTest {
         when(passwordEncoder.encode("hemmelig123")).thenReturn("hashed");
         when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        accountService.register("Marcus", "Wahlgren", "marcus@example.com", "hemmelig123", Role.PARENT);
+        accountService.register("Marcus", "Hansen", "marcus@example.com", "hemmelig123", Role.PARENT);
         ArgumentCaptor<Account> captor = ArgumentCaptor.forClass(Account.class);
 
         verify(accountRepository).save(captor.capture());
@@ -99,7 +100,7 @@ class AccountServiceTest {
     @Test
     void register_invalidRoleAdmin_throwsInvalidInput() {
 
-        assertThatThrownBy(() -> accountService.register("Marcus", "Wahlgren", "marcus@example.com", "Hemmelig123", Role.ADMIN))
+        assertThatThrownBy(() -> accountService.register("Marcus", "Hansen", "marcus@example.com", "Hemmelig123", Role.ADMIN))
                 .isInstanceOf(InvalidInputException.class);
 
         verify(accountRepository, never()).save(any());
@@ -108,9 +109,33 @@ class AccountServiceTest {
     @Test
     void register_invalidRoleInstructor_throwsInvalidInput() {
 
-        assertThatThrownBy(() -> accountService.register("Marcus", "Wahlgren", "marcus@example.com", "seacret123", Role.INSTRUCTOR))
+        assertThatThrownBy(() -> accountService.register("Marcus", "Hansen", "marcus@example.com", "seacret123", Role.INSTRUCTOR))
                 .isInstanceOf(InvalidInputException.class);
 
         verify(accountRepository, never()).save(any());
+    }
+
+    @Test
+    void getAccountIdsByRole_returnsOnlyAccountsWithThatRole() {
+        Account peter = mock(Account.class);
+        Account mette = mock(Account.class);
+
+        when(peter.getId()).thenReturn(1L);
+        when(mette.getId()).thenReturn(2L);
+
+        when(accountRepository.findByRole(Role.INSTRUCTOR)).thenReturn(List.of(peter, mette));
+
+        List<Long> result = accountService.getAccountIdsByRole(Role.INSTRUCTOR);
+
+        assertThat(result).containsExactly(1L, 2L);
+    }
+
+    @Test
+    void getAccountIdsByRole_returnsEmptyListWhenNoAccountHasTheRole() {
+        when(accountRepository.findByRole(Role.INSTRUCTOR)).thenReturn(List.of());
+
+        List<Long> result = accountService.getAccountIdsByRole(Role.INSTRUCTOR);
+
+        assertThat(result).isEmpty();
     }
 }
