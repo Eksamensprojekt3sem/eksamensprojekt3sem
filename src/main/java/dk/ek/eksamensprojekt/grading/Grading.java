@@ -105,5 +105,27 @@ class Grading {
     public String getComment() {
         return comment;
     }
+   Long getId() {
+        return id;
+    }
 
+   Long getMemberId() {
+        return memberId;
+    }
+
+   BeltGrade getGrade() {
+        return grade;
+    }
+
+   LocalDate getGradedOn() {
+        return gradedOn;
+    }
+
+   GradingResult getResult() {
+        return result;
+    }
+
+   String getComment() {
+        return comment;
+    }
 }
