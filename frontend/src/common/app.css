@@ -1498,7 +1498,7 @@ a:hover {
     text-decoration: none;
 }
 
-.member__name:hover {
+a.member__name:hover {
     text-decoration: underline;
     color: var(--hk-ink);
 }
