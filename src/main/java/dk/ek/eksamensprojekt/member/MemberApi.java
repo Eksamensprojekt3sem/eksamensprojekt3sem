@@ -18,7 +18,7 @@ public interface MemberApi {
      *
      * @param memberId id på medlemmet
      * @param beltGrade den nye bæltegrad
-     * @throws dk.ek.eksamensprojekt.common.NotFoundException hvis medlemmet ikke finder
+     * @throws dk.ek.eksamensprojekt.common.NotFoundException hvis medlemmet ikke findes
      * @throws dk.ek.eksamensprojekt.common.InvalidInputException hvis beltGrade er null
     */
 
