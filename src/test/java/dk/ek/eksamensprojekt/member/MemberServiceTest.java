@@ -10,14 +10,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class MemberServiceTest {
@@ -146,5 +146,38 @@ class MemberServiceTest {
         assertEquals(42L, id);
         assertEquals(3L, captor.getValue().getAccountId());
         assertEquals(BeltGrade.KYU_10, captor.getValue().getBeltGrade());
+    }
+
+    @Test
+    void getMembersByAccountIds_returnsMembersForGivenAccounts() {
+        Member mette = Member.create(10L, "Mette", "Hansen", LocalDate.of(2000, 1, 1),
+                "Testvej 1", "2860", "Søborg", "000000-0000", BeltGrade.KYU_10);
+        Member peter = Member.create(11L, "Peter", "Larsen", LocalDate.of(2001, 2, 2),
+                "Testvej 2", "2860", "Søborg", "000000-0001", BeltGrade.KYU_10);
+
+        when(memberRepository.findByAccountIdIn(List.of(10L, 11L)))
+                .thenReturn(List.of(mette, peter));
+
+        List<MemberInfo> result = memberService.getMembersByAccountIds(List.of(10L, 11L));
+
+        assertThat(result).extracting(MemberInfo::firstName)
+                .containsExactly("Mette", "Peter");
+    }
+
+    @Test
+    void returnsEmptyListForUnknownAccounts() {
+        when(memberRepository.findByAccountIdIn(List.of(999L))).thenReturn(List.of());
+
+        List<MemberInfo> result = memberService.getMembersByAccountIds(List.of(999L));
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void returnsEmptyListForEmptyInputWithoutQueryingTheDatabase() {
+        List<MemberInfo> result = memberService.getMembersByAccountIds(List.of());
+
+        assertThat(result).isEmpty();
+        verifyNoInteractions(memberRepository);
     }
 }

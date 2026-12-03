@@ -13,4 +13,6 @@ public interface MemberApi {
     List<MemberInfo> getAllMembers();
 
     Long createMember(Long accountId, NewMember member);
+
+    List<MemberInfo> getMembersByAccountIds(Collection<Long> accountIds);
 }
