@@ -74,4 +74,35 @@ class TeamServiceTest {
 
         assertThat(teamService.getAll()).isEmpty();
     }
+
+    @Test
+    void exists_knownTeam_returnTrue() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+
+        boolean result = teamService.exists(1L);
+
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    void exists_unKnownteam_returnFalse() {
+        when(teamRepository.existsById(99L)).thenReturn(false);
+
+        boolean result = teamService.exists(99L);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    void getAllTeams_returnsTeamInfoForAllTeams() {
+        when(teamRepository.findAll()).thenReturn(List.of(
+                Team.create("Test 1", "blablabla"),
+                Team.create("Test 2", "dadadada"),
+                Team.create("Test 3", "nananana")
+        ));
+
+        List<TeamInfo> list = teamService.getAllTeams();
+
+        assertThat(list).extracting(TeamInfo::name).containsExactly("Test 1", "Test 2", "Test 3");
+    }
 }

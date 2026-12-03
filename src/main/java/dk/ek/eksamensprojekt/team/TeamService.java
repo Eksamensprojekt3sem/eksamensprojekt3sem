@@ -42,4 +42,11 @@ class TeamService implements TeamApi {
     public boolean exists(Long teamId) {
         return teamRepository.existsById(teamId);
     }
+
+    @Override
+    public List<TeamInfo> getAllTeams() {
+        return teamRepository.findAll().stream()
+                .map(team -> new TeamInfo(team.getId(), team.getName()))
+                .toList();
+    }
 }
