@@ -82,6 +82,18 @@ class MemberService implements MemberApi {
         return memberRepository.save(member).getId();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<MemberInfo> getMembersByAccountIds(Collection<Long> accountIds) {
+        if (accountIds.isEmpty()) {
+            return List.of();
+        }
+
+        return memberRepository.findByAccountIdIn(accountIds).stream()
+                .map(MemberInfo::from)
+                .toList();
+    }
+
     MemberResponse getById(Long id, String callerEmail, boolean staff) {
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
