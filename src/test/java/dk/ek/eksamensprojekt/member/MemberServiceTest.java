@@ -1,6 +1,7 @@
 package dk.ek.eksamensprojekt.member;
 
 import dk.ek.eksamensprojekt.account.AccountApi;
+import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -179,5 +180,30 @@ class MemberServiceTest {
 
         assertThat(result).isEmpty();
         verifyNoInteractions(memberRepository);
+    }
+
+    @Test
+    void updateBeltGradeThrowsWhenMemberDoesNotExist() {
+        when(memberRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> memberService.updateBeltGrade(99L, BeltGrade.KYU_2));
+    }
+
+    @Test
+    void updateBeltGradeChangesGrade() {
+        Member member = Member.create(1L, "Peter", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.KYU_8);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
+
+        memberService.updateBeltGrade(1L, BeltGrade.KYU_7);
+
+        assertEquals(BeltGrade.KYU_7, member.getBeltGrade());
+    }
+
+    @Test
+    void updateBeltGradeWithNullThrowsInvalidInput() {
+        Member member = Member.create(1L, "Peter", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.KYU_8);
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
+
+        assertThrows(InvalidInputException.class, () -> memberService.updateBeltGrade(1L, null));
     }
 }

@@ -102,4 +102,25 @@ class MemberTest {
         return Member.create(1L, "Peter", "Pedal", BIRTH_DATE,
                 "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1);
     }
+
+    @Test
+    void updateBeltGradeChangesGrade() {
+        Member member = Member.create(1L, "Peter", "Pedal", BIRTH_DATE,
+                "Testvej 1", "2500", "Valby", null, BeltGrade.KYU_10);
+
+        member.updateBeltGrade(BeltGrade.KYU_9);
+
+        assertEquals(BeltGrade.KYU_9, member.getBeltGrade());
+    }
+
+    @Test
+    void updateBeltGradeWithNullThrowsInvalidInput() {
+        Member member = Member.create(1L, "Peter", "Pedal", BIRTH_DATE,
+                "Testvej 1", "2500", "Valby", null, BeltGrade.KYU_10);
+
+        assertThrows(InvalidInputException.class, () -> member.updateBeltGrade(null));
+
+        assertEquals(BeltGrade.KYU_10, member.getBeltGrade());
+
+    }
 }
