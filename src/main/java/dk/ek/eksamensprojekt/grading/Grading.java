@@ -82,29 +82,6 @@ class Grading {
     }
 
 
-    public Long getId() {
-        return id;
-    }
-
-    public Long getMemberId() {
-        return memberId;
-    }
-
-    public BeltGrade getGrade() {
-        return grade;
-    }
-
-    public LocalDate getGradedOn() {
-        return gradedOn;
-    }
-
-    public GradingResult getResult() {
-        return result;
-    }
-
-    public String getComment() {
-        return comment;
-    }
    Long getId() {
         return id;
     }
