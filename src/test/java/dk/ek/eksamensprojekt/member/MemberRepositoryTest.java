@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 public class MemberRepositoryTest {
@@ -157,6 +158,21 @@ public class MemberRepositoryTest {
 
         // Assert
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void findByAccountIdIn_returnsMembersWithMatchingAccountIds() {
+        memberRepository.save(Member.create(10L, "Mette", "Hansen", LocalDate.of(2000, 1, 1),
+                "Testvej 1", "2860", "Søborg", "000000-0000", BeltGrade.KYU_10));
+        memberRepository.save(Member.create(11L, "Peter", "Larsen", LocalDate.of(2001, 2, 2),
+                "Testvej 2", "2860", "Søborg", "000000-0001", BeltGrade.KYU_10));
+        memberRepository.save(Member.create(12L, "Sofie", "Nielsen", LocalDate.of(2002, 3, 3),
+                "Testvej 3", "2860", "Søborg", "000000-0002", BeltGrade.KYU_10));
+
+        List<Member> result = memberRepository.findByAccountIdIn(List.of(10L, 11L));
+
+        assertThat(result).extracting(Member::getFirstName)
+                .containsExactlyInAnyOrder("Mette", "Peter");
     }
 }
 
