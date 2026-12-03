@@ -47,6 +47,14 @@ class MemberService implements MemberApi {
     }
 
     @Override
+    @Transactional
+    public void updateBeltGrade(Long memberId, BeltGrade beltGrade) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new NotFoundException("Medlemmet blev ikke fundet"));
+        member.updateBeltGrade(beltGrade);
+    }
+
+    @Override
     public List<MemberInfo> getMembers(Collection<Long> ids) {
 
         return memberRepository.findAllById(ids)

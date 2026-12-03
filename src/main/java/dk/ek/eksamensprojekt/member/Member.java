@@ -114,6 +114,13 @@ class Member {
         return digits;
     }
 
+    void updateBeltGrade(BeltGrade beltGrade) {
+        if (beltGrade == null) {
+            throw new InvalidInputException("Vælg en bæltegrad.");
+        }
+        this.beltGrade = beltGrade;
+    }
+
     Long getId() {
         return id;
     }
