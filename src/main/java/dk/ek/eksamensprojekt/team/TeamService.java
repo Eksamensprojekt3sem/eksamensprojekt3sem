@@ -9,7 +9,7 @@ import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
-class TeamService {
+class TeamService implements TeamApi {
 
     private final TeamRepository teamRepository;
 
@@ -36,5 +36,10 @@ class TeamService {
                 .sorted(Comparator.comparing(Team::getName, String.CASE_INSENSITIVE_ORDER))
                 .map(TeamResponse::from)
                 .toList();
+    }
+
+    @Override
+    public boolean exists(Long teamId) {
+        return teamRepository.existsById(teamId);
     }
 }
