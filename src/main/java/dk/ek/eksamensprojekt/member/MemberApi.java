@@ -14,6 +14,8 @@ public interface MemberApi {
 
     Long createMember(Long accountId, NewMember member);
 
+    List<MemberInfo> getMembersByAccountIds(Collection<Long> accountIds);
+
     /**
      *
      * @param memberId id på medlemmet
@@ -21,6 +23,5 @@ public interface MemberApi {
      * @throws dk.ek.eksamensprojekt.common.NotFoundException hvis medlemmet ikke findes
      * @throws dk.ek.eksamensprojekt.common.InvalidInputException hvis beltGrade er null
     */
-
     void updateBeltGrade(Long memberId, BeltGrade beltGrade);
 }
