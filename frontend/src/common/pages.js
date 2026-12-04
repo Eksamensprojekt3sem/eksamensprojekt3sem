@@ -5,6 +5,7 @@ import {MemberListPage} from "../member/member-list-page.js";
 import {RegisterPage} from "../auth/register-page.js";
 import {EventCreatePage} from "../event/event-create-page.js";
 import {EventCalendarPage} from "../event/event-calendar-page.js";
+import {TeamPreviewPage} from "../team/team-preview.js";
 
 export function NotFoundPage() {
     const div = document.createElement("div");
@@ -28,4 +29,5 @@ export const pages = [
     {path: "/register", label: "Opret konto", icon: "i-user", nav: false, public: true, render: RegisterPage},
     {path: "/events", label: "Kalender", icon: "i-calendar", nav: true, render: EventCalendarPage},
     {path: "/events/new", label: "Opret event", icon: "i-plus", nav: false, roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"], render: EventCreatePage},
+    {path: "/teams/preview", label: "Holdside", icon: "i-users", nav: false, roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"], render: TeamPreviewPage}, // TEMP: fjernes i #206
 ];

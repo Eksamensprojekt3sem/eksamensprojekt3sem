@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
@@ -116,5 +117,14 @@ class MemberService implements MemberApi {
                 .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
 
         return MemberResponse.from(member);
+    }
+
+    @Override
+    public boolean isOwnedBy(Long memberId, Long accountId) {
+
+       Member member = memberRepository.findById(memberId)
+               .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke."));
+
+       return member.getAccountId().equals(accountId);
     }
 }
