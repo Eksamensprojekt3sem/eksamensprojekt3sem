@@ -1,6 +1,7 @@
 package dk.ek.eksamensprojekt.event;
 
 import dk.ek.eksamensprojekt.common.InvalidInputException;
+import dk.ek.eksamensprojekt.team.TeamApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,13 +12,19 @@ import java.util.List;
 class EventService {
 
     private final EventRepository repository;
+    private final TeamApi teamApi;
 
-    EventService(EventRepository repository) {
+    EventService(EventRepository repository, TeamApi teamApi) {
         this.repository = repository;
+        this.teamApi = teamApi;
     }
 
     @Transactional
     EventResponse create(CreateEventRequest request) {
+        if (request.teamId() != null && !teamApi.exists(request.teamId())) {
+            throw new InvalidInputException("Holdet findes ikke.");
+        }
+
         Event event = Event.create(request.type(), request.teamId(), request.title(),
                 request.startsAt(), request.endsAt(), request.registrationMode());
         Event saved = repository.save(event);
