@@ -78,6 +78,34 @@ class TeamService implements TeamApi {
         return new TeamDetailResponse(team.getId(), team.getName(), team.getDescription(), students, instructors);
     }
 
+    @Transactional
+    void addStudent(Long teamId, Long memberId) {
+        if (!teamRepository.existsById(teamId)) {
+            throw new NotFoundException("Holdet findes ikke.");
+        }
+
+        memberApi.getMember(memberId);
+
+        if (teamMembershipRepository.existsByTeamIdAndMemberId(teamId, memberId)) {
+            throw new ConflictException("Medlemmet er allerede på holdet.");
+        }
+
+        teamMembershipRepository.save(TeamMembership.create(teamId, memberId, TeamRole.STUDENT));
+    }
+
+    @Transactional
+    void removeStudent(Long teamId, Long memberId) {
+        if (!teamRepository.existsById(teamId)) {
+            throw new NotFoundException("Holdet findes ikke.");
+        }
+
+        TeamMembership membership = teamMembershipRepository.findByTeamIdAndMemberId(teamId, memberId)
+                .filter(m -> m.getRole() == TeamRole.STUDENT)
+                .orElseThrow(() -> new NotFoundException("Medlemmet er ikke på holdet."));
+
+        teamMembershipRepository.delete(membership);
+    }
+
     List<TeamMemberResponse> getMembersWithoutTeam() {
         List<Long> memberIdsWithTeam = teamMembershipRepository.findDistinctMemberIds();
 
