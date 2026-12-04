@@ -1,9 +1,12 @@
 package dk.ek.eksamensprojekt.grading;
 
+import dk.ek.eksamensprojekt.account.AccountApi;
+import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.MemberApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.lang.reflect.Member;
 import java.util.List;
 
 @Service
@@ -12,16 +15,26 @@ class GradingService {
 
     private final GradingRepository gradingRepository;
     private final MemberApi memberApi;
+    private final AccountApi accountApi;
 
     GradingService(GradingRepository gradingRepository,
-                   MemberApi memberApi) {
+                   MemberApi memberApi, AccountApi accountApi) {
         this.gradingRepository = gradingRepository;
         this.memberApi = memberApi;
+        this.accountApi = accountApi;
     }
 
-    List<GradingResponse> getByMember(Long memberId) {
+    List<GradingResponse> getByMember(Long memberId, String callerEmail, boolean staff) {
 
         memberApi.getMember(memberId);
+
+        if (!staff) {
+            Long accountId = accountApi.getAccountId(callerEmail);
+
+            if (!memberApi.isOwnedBy(memberId, accountId)) {
+                throw new NotFoundException("Medlemmet findes ikke");
+            }
+        }
 
         return gradingRepository
                 .findByMemberIdOrderByGradedOnDescIdDesc(memberId)
