@@ -1,0 +1,131 @@
+package dk.ek.eksamensprojekt.grading;
+
+import dk.ek.eksamensprojekt.common.NotFoundException;
+import dk.ek.eksamensprojekt.member.BeltGrade;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(GradingController.class)
+class GradingControllerTest {
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockitoBean
+    GradingService gradingService;
+
+    @Test
+    @WithMockUser(username = "instructor@example.dk", roles = "INSTRUCTOR")
+    void instructorCanGetGradings() throws Exception {
+        // Arrange
+        GradingResponse grading = new GradingResponse(
+                1L,
+                BeltGrade.KYU_3,
+                LocalDate.of(2026, 8, 20),
+                GradingResult.PASSED_KALI,
+                "Flot udvikling."
+        );
+
+        when(gradingService.getByMember(
+                1L, "instructor@example.dk", true))
+                .thenReturn(List.of(grading));
+
+        // Act & Assert
+        mockMvc.perform(get("/api/members/1/gradings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].grade").value("KYU_3"))
+                .andExpect(jsonPath("$[0].gradedOn").value("2026-08-20"))
+                .andExpect(jsonPath("$[0].result").value("PASSED_KALI"))
+                .andExpect(jsonPath("$[0].comment").value("Flot udvikling."));
+
+        verify(gradingService).getByMember(
+                1L, "instructor@example.dk", true);
+    }
+
+    @Test
+    @WithMockUser(username = "admin@example.dk", roles = "ADMIN")
+    void adminCanGetGradings() throws Exception {
+        // Arrange
+        when(gradingService.getByMember(
+                1L, "admin@example.dk", true))
+                .thenReturn(List.of());
+
+        // Act & Assert
+        mockMvc.perform(get("/api/members/1/gradings"))
+                .andExpect(status().isOk());
+
+        verify(gradingService).getByMember(
+                1L, "admin@example.dk", true);
+    }
+
+    @Test
+    @WithMockUser(username = "member@example.dk", roles = "MEMBER")
+    void memberCanGetGradings() throws Exception {
+        // Arrange
+        when(gradingService.getByMember(
+                1L, "member@example.dk", false))
+                .thenReturn(List.of());
+
+        // Act & Assert
+        mockMvc.perform(get("/api/members/1/gradings"))
+                .andExpect(status().isOk());
+
+        verify(gradingService).getByMember(
+                1L, "member@example.dk", false);
+    }
+
+    @Test
+    @WithMockUser(username = "parent@example.dk", roles = "PARENT")
+    void parentCanGetGradings() throws Exception {
+        // Arrange
+        when(gradingService.getByMember(
+                1L, "parent@example.dk", false))
+                .thenReturn(List.of());
+
+        // Act & Assert
+        mockMvc.perform(get("/api/members/1/gradings"))
+                .andExpect(status().isOk());
+
+        verify(gradingService).getByMember(
+                1L, "parent@example.dk", false);
+    }
+
+    @Test
+    @WithMockUser(username = "member@example.dk", roles = "MEMBER")
+    void returnsNotFoundWhenServiceThrowsException() throws Exception {
+        // Arrange
+        when(gradingService.getByMember(
+                99L, "member@example.dk", false))
+                .thenThrow(new NotFoundException(
+                        "Medlemmet findes ikke"));
+
+        // Act & Assert
+        mockMvc.perform(get("/api/members/99/gradings"))
+                .andExpect(status().isNotFound());
+
+        verify(gradingService).getByMember(
+                99L, "member@example.dk", false);
+    }
+
+    @Test
+    void returnsUnauthorizedWithoutLogin() throws Exception {
+        // Act & Assert
+        mockMvc.perform(get("/api/members/1/gradings"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(gradingService);
+    }
+}
