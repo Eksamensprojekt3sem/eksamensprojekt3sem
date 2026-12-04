@@ -78,6 +78,17 @@ class TeamService implements TeamApi {
         return new TeamDetailResponse(team.getId(), team.getName(), team.getDescription(), students, instructors);
     }
 
+    List<TeamMemberResponse> getMembersWithoutTeam() {
+        List<Long> memberIdsWithTeam = teamMembershipRepository.findDistinctMemberIds();
+
+        return memberApi.getAllMembers().stream()
+                .filter(member -> !memberIdsWithTeam.contains(member.id()))
+                .map(TeamMemberResponse::from)
+                .sorted(Comparator.comparing(TeamMemberResponse::firstName, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(TeamMemberResponse::lastName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
     @Override
     public boolean exists(Long teamId) {
         return teamRepository.existsById(teamId);
