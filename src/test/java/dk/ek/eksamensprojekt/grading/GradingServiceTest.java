@@ -255,4 +255,62 @@ class GradingServiceTest {
         verify(gradingRepository, never())
                 .findByMemberIdOrderByGradedOnDescIdDesc(any());
     }
+
+    @Test
+    void createSaveAndReturnsResponse() {
+        //Arrange
+        Long memberId = 1L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_5, LocalDate.of(2026, 11, 15), GradingResult.PASSED_KALI, "Flot præsentation");
+
+        when(memberApi.getMember(memberId)).thenReturn(mock(MemberInfo.class));
+
+        when(gradingRepository.save(any(Grading.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        //Act
+        GradingResponse result = gradingService.create(memberId, request);
+
+        //Assert
+        assertEquals(BeltGrade.KYU_5, result.grade());
+        assertEquals(LocalDate.of(2026, 11, 15), result.gradedOn());
+        assertEquals(GradingResult.PASSED_KALI, result.result());
+        assertEquals("Flot præsentation", result.comment());
+
+    }
+
+    @Test
+    void createStoresBlankCommentAsNull() {
+        //Arrange
+        Long memberId = 1L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_5, LocalDate.of(2026, 11, 15), GradingResult.PASSED_KALI, " ");
+
+        when(memberApi.getMember(memberId)).thenReturn(mock(MemberInfo.class));
+
+        when(gradingRepository.save(any(Grading.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        //Act
+        GradingResponse result = gradingService.create(memberId, request);
+
+        //Assert
+        assertEquals(BeltGrade.KYU_5, result.grade());
+        assertEquals(LocalDate.of(2026, 11, 15), result.gradedOn());
+        assertEquals(GradingResult.PASSED_KALI, result.result());
+        assertNull(result.comment());
+    }
+
+    @Test
+    void createThrowsNotFoundWhenMemberDoesNotExist() {
+        //Arrange
+        Long memberId = 99L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_5, LocalDate.of(2026, 11, 15), GradingResult.PASSED_KALI, "Flot præsentation");
+        when(memberApi.getMember(memberId)).thenThrow(new NotFoundException("Medlemmet findes ikke"));
+
+        //Act & Assert
+        assertThrows(NotFoundException.class, () -> gradingService.create(memberId, request));
+
+        verify(gradingRepository, never()).save(any());
+
+    }
 }
