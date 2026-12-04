@@ -1,6 +1,7 @@
 package dk.ek.eksamensprojekt.grading;
 
 import dk.ek.eksamensprojekt.account.AccountApi;
+import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.BeltGrade;
 import dk.ek.eksamensprojekt.member.MemberApi;
@@ -263,7 +264,7 @@ class GradingServiceTest {
         CreateGradingRequest request = new CreateGradingRequest(
                 BeltGrade.KYU_5, LocalDate.of(2026, 11, 15), GradingResult.PASSED_KALI, "Flot præsentation");
 
-        when(memberApi.getMember(memberId)).thenReturn(mock(MemberInfo.class));
+        when(memberApi.getMember(memberId)).thenReturn(new MemberInfo(1L, "Peter", "Pedal", BeltGrade.KYU_8, 30));
 
         when(gradingRepository.save(any(Grading.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -285,7 +286,7 @@ class GradingServiceTest {
         CreateGradingRequest request = new CreateGradingRequest(
                 BeltGrade.KYU_5, LocalDate.of(2026, 11, 15), GradingResult.PASSED_KALI, " ");
 
-        when(memberApi.getMember(memberId)).thenReturn(mock(MemberInfo.class));
+        when(memberApi.getMember(memberId)).thenReturn(new MemberInfo(1L, "Peter", "Pedal", BeltGrade.KYU_8, 30));
 
         when(gradingRepository.save(any(Grading.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -312,5 +313,53 @@ class GradingServiceTest {
 
         verify(gradingRepository, never()).save(any());
 
+    }
+
+
+
+    @Test
+    void createRejectsSameGrade() {
+        //Arrange
+        Long memberId = 1L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_8, LocalDate.of(2026, 11, 15), GradingResult.PASSED, null);
+        when(memberApi.getMember(memberId)).thenReturn(new MemberInfo(1L, "Peter", "Pedal", BeltGrade.KYU_8, 30));
+
+        //Act & Assert
+        assertThrows(InvalidInputException.class, () -> gradingService.create(memberId, request));
+
+        verify(gradingRepository, never()).save(any());
+    }
+
+    @Test
+    void createAllowsOneGradeHigher() {
+        //Arrange
+        Long memberId = 1L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_7, LocalDate.of(2026, 11, 15), GradingResult.PASSED, null);
+        when(memberApi.getMember(memberId)).thenReturn(new MemberInfo(1L, "Peter", "Pedal", BeltGrade.KYU_8, 30));
+        when(gradingRepository.save(any(Grading.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        //Act
+        GradingResponse result = gradingService.create(memberId, request);
+
+        //Assert
+        assertEquals(BeltGrade.KYU_7, result.grade());
+    }
+
+    @Test
+    void createAllowsSkippingGrades() {
+        //Arrange
+        Long memberId = 1L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_3, LocalDate.of(2026, 11, 15), GradingResult.PASSED, null);
+        when(memberApi.getMember(memberId)).thenReturn(new MemberInfo(1L, "Peter", "Pedal", BeltGrade.KYU_8, 30));
+        when(gradingRepository.save(any(Grading.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        //Act
+        GradingResponse result = gradingService.create(memberId, request);
+
+        //Assert
+        assertEquals(BeltGrade.KYU_3, result.grade());
     }
 }
