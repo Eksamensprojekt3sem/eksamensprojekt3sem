@@ -5,6 +5,7 @@ import dk.ek.eksamensprojekt.member.BeltGrade;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -13,9 +14,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 @WebMvcTest(GradingController.class)
 class GradingControllerTest {
 
@@ -127,5 +129,17 @@ class GradingControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(gradingService);
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void postAsInstructorReturns201() throws Exception {
+        when(gradingService.create(eq(1L), any())).thenReturn(new GradingResponse(1L, BeltGrade.KYU_3, LocalDate.of(2026, 12, 3), GradingResult.PASSED_KALI, "Bestået"));
+
+        mockMvc.perform(post("/api/gradings").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content())
+
+
+
     }
 }
