@@ -15,9 +15,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -205,5 +204,58 @@ class MemberServiceTest {
         when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
 
         assertThrows(InvalidInputException.class, () -> memberService.updateBeltGrade(1L, null));
+    }
+
+    @Test
+    void isOwnedByReturnsTrueForOwnAccount() {
+        // Arrange
+        Long memberId = 1L;
+        Long accountId = 10L;
+
+        Member member = mock(Member.class);
+
+        when(member.getAccountId()).thenReturn(accountId);
+        when(memberRepository.findById(memberId))
+                .thenReturn(Optional.of(member));
+
+        // Act
+        boolean result = memberService.isOwnedBy(memberId, accountId);
+
+        // Assert
+        assertTrue(result);
+    }
+
+    @Test
+    void isOwnedByReturnsFalseForDifferentAccount() {
+        // Arrange
+        Long memberId = 1L;
+        Long ownerAccountId = 10L;
+        Long otherAccountId = 20L;
+
+        Member member = mock(Member.class);
+
+        when(member.getAccountId()).thenReturn(ownerAccountId);
+        when(memberRepository.findById(memberId))
+                .thenReturn(Optional.of(member));
+
+        // Act
+        boolean result = memberService.isOwnedBy(memberId, otherAccountId);
+
+        // Assert
+        assertFalse(result);
+    }
+
+    @Test
+    void isOwnedByThrowsExceptionWhenMemberNotFound() {
+        // Arrange
+        Long memberId = 99L;
+        Long accountId = 10L;
+
+        when(memberRepository.findById(memberId))
+                .thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThrows(NotFoundException.class, () ->
+                memberService.isOwnedBy(memberId, accountId));
     }
 }

@@ -17,6 +17,16 @@ public interface MemberApi {
     List<MemberInfo> getMembersByAccountIds(Collection<Long> accountIds);
 
     /**
+     * Kontrollerer, om medlemmet er tilknyttet den angivne konto.
+     *
+     * @param memberId id på medlemmet
+     * @param accountId id på kontoen
+     * @return true hvis medlemmet tilhører kontoen, ellers false
+     * @throws dk.ek.eksamensprojekt.common.NotFoundException hvis medlemmet ikke findes
+     */
+    boolean isOwnedBy(Long memberId, Long accountId);
+
+    /**
      *
      * @param memberId id på medlemmet
      * @param beltGrade den nye bæltegrad
