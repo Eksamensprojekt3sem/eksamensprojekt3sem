@@ -29,4 +29,16 @@ class GradingService {
                 .map(GradingResponse::from)
                 .toList();
     }
+
+    @Transactional
+    GradingResponse create(Long memberId, CreateGradingRequest request) {
+
+        memberApi.getMember(memberId);
+
+        Grading grading = Grading.create(memberId, request.grade(), request.gradedOn(), request.result(), request.comment());
+
+        Grading saved = gradingRepository.save(grading);
+
+        return GradingResponse.from(saved);
+    }
 }
