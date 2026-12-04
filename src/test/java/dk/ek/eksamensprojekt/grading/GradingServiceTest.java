@@ -1,5 +1,6 @@
 package dk.ek.eksamensprojekt.grading;
 
+import dk.ek.eksamensprojekt.account.AccountApi;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.BeltGrade;
 import dk.ek.eksamensprojekt.member.MemberApi;
@@ -25,6 +26,9 @@ class GradingServiceTest {
     @Mock
     private MemberApi memberApi;
 
+    @Mock
+    private AccountApi accountApi;
+
     @InjectMocks
     private GradingService gradingService;
 
@@ -32,6 +36,8 @@ class GradingServiceTest {
     void returnsGradingsInRepositoryOrder() {
         // Arrange
         Long memberId = 1L;
+        String email = "staff@example.dk";
+        boolean staff = true;
 
         Grading newest = mock(Grading.class);
         Grading oldest = mock(Grading.class);
@@ -74,7 +80,7 @@ class GradingServiceTest {
 
         // Act
         List<GradingResponse> result =
-                gradingService.getByMember(memberId);
+                gradingService.getByMember(memberId, email, staff);
 
         // Assert
         assertEquals(expected, result);
@@ -88,6 +94,8 @@ class GradingServiceTest {
     void returnsEmptyListWhenMemberHasNoGradings() {
         // Arrange
         Long memberId = 1L;
+        String email = "staff@example.dk";
+        boolean staff = true;
 
         when(memberApi.getMember(memberId))
                 .thenReturn(mock(MemberInfo.class));
@@ -98,7 +106,7 @@ class GradingServiceTest {
 
         // Act
         List<GradingResponse> result =
-                gradingService.getByMember(memberId);
+                gradingService.getByMember(memberId, email, staff);
 
         // Assert
         assertTrue(result.isEmpty());
@@ -108,6 +116,8 @@ class GradingServiceTest {
     void throwsNotFoundExceptionWhenMemberDoesNotExist() {
         // Arrange
         Long memberId = 99L;
+        String email = "staff@example.dk";
+        boolean staff = true;
 
         when(memberApi.getMember(memberId))
                 .thenThrow(new NotFoundException(
@@ -116,10 +126,134 @@ class GradingServiceTest {
 
         // Act & Assert
         assertThrows(NotFoundException.class, () ->
-                gradingService.getByMember(memberId));
+                gradingService.getByMember(memberId, email, staff));
 
         verify(gradingRepository, never())
                 .findByMemberIdOrderByGradedOnDescIdDesc(anyLong());
+    }
+
+    @Test
+    void staffCanSeeAnyMembersGradings() {
+        // Arrange
+        Long memberId = 1L;
+        String callerEmail = "staff@example.dk";
+
+        Grading grading = mock(Grading.class);
+
+        when(memberApi.getMember(memberId))
+                .thenReturn(mock(MemberInfo.class));
+
+        when(gradingRepository
+                .findByMemberIdOrderByGradedOnDescIdDesc(memberId))
+                .thenReturn(List.of(grading));
+
+        // Act
+        List<GradingResponse> result =
+                gradingService.getByMember(memberId, callerEmail, true);
+
+        // Assert
+        assertEquals(1, result.size());
+
+        verifyNoInteractions(accountApi);
+
+        verify(memberApi, never())
+                .isOwnedBy(any(), any());
+    }
+
+    @Test
+    void memberCanSeeOwnGradings() {
+        // Arrange
+        Long memberId = 1L;
+        Long accountId = 10L;
+        String callerEmail = "member@example.dk";
+
+        Grading grading = mock(Grading.class);
+
+        when(memberApi.getMember(memberId))
+                .thenReturn(mock(MemberInfo.class));
+
+        when(accountApi.getAccountId(callerEmail))
+                .thenReturn(accountId);
+
+        when(memberApi.isOwnedBy(memberId, accountId))
+                .thenReturn(true);
+
+        when(gradingRepository
+                .findByMemberIdOrderByGradedOnDescIdDesc(memberId))
+                .thenReturn(List.of(grading));
+
+        // Act
+        List<GradingResponse> result =
+                gradingService.getByMember(memberId, callerEmail, false);
+
+        // Assert
+        assertEquals(1, result.size());
+
+        verify(accountApi).getAccountId(callerEmail);
+        verify(memberApi).isOwnedBy(memberId, accountId);
+    }
+
+    @Test
+    void parentCanSeeOwnChildsGradings() {
+        // Arrange
+        Long childId = 2L;
+        Long parentAccountId = 20L;
+        String callerEmail = "parent@example.dk";
+
+        Grading grading = mock(Grading.class);
+
+        when(memberApi.getMember(childId))
+                .thenReturn(mock(MemberInfo.class));
+
+        when(accountApi.getAccountId(callerEmail))
+                .thenReturn(parentAccountId);
+
+        when(memberApi.isOwnedBy(childId, parentAccountId))
+                .thenReturn(true);
+
+        when(gradingRepository
+                .findByMemberIdOrderByGradedOnDescIdDesc(childId))
+                .thenReturn(List.of(grading));
+
+        // Act
+        List<GradingResponse> result =
+                gradingService.getByMember(childId, callerEmail, false);
+
+        // Assert
+        assertEquals(1, result.size());
+
+        verify(accountApi).getAccountId(callerEmail);
+        verify(memberApi).isOwnedBy(childId, parentAccountId);
+    }
+
+    @Test
+    void parentCannotSeeAnotherChildsGradings() {
+        // Arrange
+        Long childId = 3L;
+        Long parentAccountId = 20L;
+        String callerEmail = "parent@example.dk";
+
+        when(memberApi.getMember(childId))
+                .thenReturn(mock(MemberInfo.class));
+
+        when(accountApi.getAccountId(callerEmail))
+                .thenReturn(parentAccountId);
+
+        when(memberApi.isOwnedBy(childId, parentAccountId))
+                .thenReturn(false);
+
+        // Act
+        NotFoundException exception = assertThrows(
+                NotFoundException.class,
+                () -> gradingService.getByMember(
+                        childId, callerEmail, false)
+        );
+
+        // Assert
+        assertEquals("Medlemmet findes ikke", exception.getMessage());
+
+        verify(gradingRepository, never())
+                .findByMemberIdOrderByGradedOnDescIdDesc(any());
     }
 
     @Test

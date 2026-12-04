@@ -1,6 +1,8 @@
 package dk.ek.eksamensprojekt.team;
 
 import dk.ek.eksamensprojekt.common.ConflictException;
+import dk.ek.eksamensprojekt.common.NotFoundException;
+import dk.ek.eksamensprojekt.member.MemberApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,8 +15,14 @@ class TeamService implements TeamApi {
 
     private final TeamRepository teamRepository;
 
-    TeamService(TeamRepository repository) {
+    private final TeamMembershipRepository teamMembershipRepository;
+
+    private final MemberApi memberApi;
+
+    TeamService(TeamRepository repository, TeamMembershipRepository teamMembershipRepository, MemberApi memberApi) {
         this.teamRepository = repository;
+        this.teamMembershipRepository = teamMembershipRepository;
+        this.memberApi = memberApi;
     }
 
     @Transactional
@@ -36,6 +44,38 @@ class TeamService implements TeamApi {
                 .sorted(Comparator.comparing(Team::getName, String.CASE_INSENSITIVE_ORDER))
                 .map(TeamResponse::from)
                 .toList();
+    }
+
+    TeamDetailResponse getDetails(Long teamId) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new NotFoundException("Holdet findes ikke."));
+
+        List<TeamMembership> memberships = teamMembershipRepository.findByTeamId(teamId);
+
+        List<Long> memberIds = memberships.stream()
+                .map(TeamMembership::getMemberId)
+                .toList();
+
+        List<Long> instructorIds = memberships.stream()
+                .filter(m -> m.getRole() == TeamRole.INSTRUCTOR)
+                .map(TeamMembership::getMemberId)
+                .toList();
+
+        List<TeamMemberResponse> members = memberApi.getMembers(memberIds).stream()
+                .map(TeamMemberResponse::from)
+                .sorted(Comparator.comparing(TeamMemberResponse::firstName, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(TeamMemberResponse::lastName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
+        List<TeamMemberResponse> instructors = members.stream()
+                .filter(m -> instructorIds.contains(m.id()))
+                .toList();
+
+        List<TeamMemberResponse> students = members.stream()
+                .filter(m -> !instructorIds.contains(m.id()))
+                .toList();
+
+        return new TeamDetailResponse(team.getId(), team.getName(), team.getDescription(), students, instructors);
     }
 
     @Override
