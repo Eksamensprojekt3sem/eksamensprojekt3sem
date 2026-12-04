@@ -1,5 +1,7 @@
 package dk.ek.eksamensprojekt.event;
 
+import dk.ek.eksamensprojekt.team.TeamApi;
+import dk.ek.eksamensprojekt.team.TeamInfo;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -7,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.List;
 
 @Component
 @Order(3)
@@ -16,30 +19,45 @@ class EventInitData implements CommandLineRunner {
     private static final int MONTHS_AHEAD = 2;
 
     private final EventRepository eventRepository;
+    private final TeamApi teamApi;
 
-    EventInitData(EventRepository eventRepository) {
+    EventInitData(EventRepository eventRepository, TeamApi teamApi) {
         this.eventRepository = eventRepository;
+        this.teamApi = teamApi;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        List<TeamInfo> teams = teamApi.getAllTeams();
+        Long beginnerTeamId = findTeamId(teams, "Begynderhold");
+        Long advancedTeamId = findTeamId(teams, "Øvede");
+
         YearMonth thisMonth = YearMonth.now();
 
         for (int offset = -MONTHS_BACK; offset <= MONTHS_AHEAD; offset++) {
-            seedMonth(thisMonth.plusMonths(offset), offset);
+            seedMonth(thisMonth.plusMonths(offset), offset, beginnerTeamId, advancedTeamId);
         }
     }
 
-    private void seedMonth(YearMonth month, int offset) {
-        seed(EventType.TRAINING, null, "Begyndertræning", month, 5, 19, 30, 90, RegistrationMode.PRE_REGISTERED);
-        seed(EventType.TRAINING, null, "Træning for øvede", month, 12, 18, 0, 90, RegistrationMode.PRE_REGISTERED);
-        seed(EventType.TRAINING, null, "Konkurrencetræning", month, 12, 20, 0, 90, RegistrationMode.PRE_REGISTERED);
+    private Long findTeamId(List<TeamInfo> teams, String name) {
+        return teams.stream()
+                .filter(team -> team.name().equals(name))
+                .map(TeamInfo::id)
+                .findFirst()
+                .orElseThrow();
+
+    }
+
+    private void seedMonth(YearMonth month, int offset, Long beginnerTeamId, Long advancedTeamId) {
+        seed(EventType.TRAINING, beginnerTeamId, "Begyndertræning", month, 5, 19, 30, 90, RegistrationMode.PRE_REGISTERED);
+        seed(EventType.TRAINING, advancedTeamId, "Træning for øvede", month, 12, 18, 0, 90, RegistrationMode.PRE_REGISTERED);
+        seed(EventType.TRAINING, advancedTeamId, "Konkurrencetræning", month, 12, 20, 0, 90, RegistrationMode.PRE_REGISTERED);
         seed(EventType.TRAINING, null, "Fælles træning for hele klubben", month, 26, 11, 0, 120, RegistrationMode.PRE_REGISTERED);
 
         switch (offset) {
             case -3 -> seed(EventType.TOURNAMENT, null, "Efterårsturnering", month, 14, 9, 0, 420, RegistrationMode.SELF_SIGNUP);
-            case -2 -> seed(EventType.GRADING, null, "Bæltegraduering for begyndere", month, 21, 10, 0, 180, RegistrationMode.INSTRUCTOR_SELECTED);
+            case -2 -> seed(EventType.GRADING, beginnerTeamId, "Bæltegraduering for begyndere", month, 21, 10, 0, 180, RegistrationMode.INSTRUCTOR_SELECTED);
             case -1 -> seed(EventType.GATHERING, null, "Klubaften med pizza", month, 10, 18, 0, null, RegistrationMode.SELF_SIGNUP);
             case 0 -> {
                 seed(EventType.GRADING, null, "Bæltegraduering for øvede", month, 19, 10, 0, 180, RegistrationMode.INSTRUCTOR_SELECTED);
