@@ -6,6 +6,7 @@ import dk.ek.eksamensprojekt.common.ConflictException;
 import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.MemberApi;
+import dk.ek.eksamensprojekt.member.MemberInfo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,10 @@ import java.util.List;
 @Service
 @Transactional(readOnly = true)
 class TeamService implements TeamApi {
+
+    private static final Comparator<TeamMemberResponse> BY_NAME =
+            Comparator.comparing(TeamMemberResponse::firstName, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(TeamMemberResponse::lastName, String.CASE_INSENSITIVE_ORDER);
 
     private final TeamRepository teamRepository;
 
@@ -68,8 +73,7 @@ class TeamService implements TeamApi {
 
         List<TeamMemberResponse> members = memberApi.getMembers(memberIds).stream()
                 .map(TeamMemberResponse::from)
-                .sorted(Comparator.comparing(TeamMemberResponse::firstName, String.CASE_INSENSITIVE_ORDER)
-                        .thenComparing(TeamMemberResponse::lastName, String.CASE_INSENSITIVE_ORDER))
+                .sorted(BY_NAME)
                 .toList();
 
         List<TeamMemberResponse> instructors = members.stream()
@@ -85,9 +89,7 @@ class TeamService implements TeamApi {
 
     @Transactional
     void addStudent(Long teamId, Long memberId) {
-        if (!teamRepository.existsById(teamId)) {
-            throw new NotFoundException("Holdet findes ikke.");
-        }
+        requireTeam(teamId);
 
         memberApi.getMember(memberId);
 
@@ -100,15 +102,7 @@ class TeamService implements TeamApi {
 
     @Transactional
     void removeStudent(Long teamId, Long memberId) {
-        if (!teamRepository.existsById(teamId)) {
-            throw new NotFoundException("Holdet findes ikke.");
-        }
-
-        TeamMembership membership = teamMembershipRepository.findByTeamIdAndMemberId(teamId, memberId)
-                .filter(m -> m.getRole() == TeamRole.STUDENT)
-                .orElseThrow(() -> new NotFoundException("Medlemmet er ikke på holdet."));
-
-        teamMembershipRepository.delete(membership);
+        removeMembership(teamId, memberId, TeamRole.STUDENT, "Medlemmet er ikke på holdet.");
     }
 
     List<TeamMemberResponse> getMembersWithoutTeam() {
@@ -117,40 +111,29 @@ class TeamService implements TeamApi {
         return memberApi.getAllMembers().stream()
                 .filter(member -> !memberIdsWithTeam.contains(member.id()))
                 .map(TeamMemberResponse::from)
-                .sorted(Comparator.comparing(TeamMemberResponse::firstName, String.CASE_INSENSITIVE_ORDER)
-                        .thenComparing(TeamMemberResponse::lastName, String.CASE_INSENSITIVE_ORDER))
+                .sorted(BY_NAME)
                 .toList();
     }
 
     List<TeamMemberResponse> getInstructorCandidates(Long teamId) {
-        if (!teamRepository.existsById(teamId)) {
-            throw new NotFoundException("Holdet findes ikke.");
-        }
-
-        List<Long> instructorAccountIds = accountApi.getAccountIdsByRole(Role.INSTRUCTOR);
+        requireTeam(teamId);
 
         List<Long> memberIdsOnTeam = teamMembershipRepository.findByTeamId(teamId).stream()
                 .map(TeamMembership::getMemberId)
                 .toList();
 
-
-        return memberApi.getMembersByAccountIds(instructorAccountIds).stream()
+        return getMembersWithInstructorAccount().stream()
                 .filter(member -> !memberIdsOnTeam.contains(member.id()))
                 .map(TeamMemberResponse::from)
-                .sorted(Comparator.comparing(TeamMemberResponse::firstName, String.CASE_INSENSITIVE_ORDER)
-                        .thenComparing(TeamMemberResponse::lastName, String.CASE_INSENSITIVE_ORDER))
+                .sorted(BY_NAME)
                 .toList();
     }
 
     @Transactional
     void addInstructor(Long teamId, Long memberId) {
-        if (!teamRepository.existsById(teamId)) {
-            throw new NotFoundException("Holdet findes ikke.");
-        }
+        requireTeam(teamId);
 
-        List<Long> instructorAccountIds = accountApi.getAccountIdsByRole(Role.INSTRUCTOR);
-
-        boolean hasInstructorAccount = memberApi.getMembersByAccountIds(instructorAccountIds).stream()
+        boolean hasInstructorAccount = getMembersWithInstructorAccount().stream()
                 .anyMatch(member -> member.id().equals(memberId));
 
         if (!hasInstructorAccount) {
@@ -166,15 +149,7 @@ class TeamService implements TeamApi {
 
     @Transactional
     void removeInstructor(Long teamId, Long memberId) {
-        if (!teamRepository.existsById(teamId)) {
-            throw new NotFoundException("Holdet findes ikke.");
-        }
-
-        TeamMembership membership = teamMembershipRepository.findByTeamIdAndMemberId(teamId, memberId)
-                .filter(m -> m.getRole() == TeamRole.INSTRUCTOR)
-                .orElseThrow(() -> new NotFoundException("Instruktøren er ikke på holdet."));
-
-        teamMembershipRepository.delete(membership);
+        removeMembership(teamId, memberId, TeamRole.INSTRUCTOR, "Instruktøren er ikke på holdet.");
     }
 
     @Override
@@ -187,5 +162,26 @@ class TeamService implements TeamApi {
         return teamRepository.findAll().stream()
                 .map(team -> new TeamInfo(team.getId(), team.getName()))
                 .toList();
+    }
+
+    private void requireTeam(Long teamId) {
+        if (!teamRepository.existsById(teamId)) {
+            throw new NotFoundException("Holdet findes ikke.");
+        }
+    }
+
+    private List<MemberInfo> getMembersWithInstructorAccount() {
+        List<Long> accountIds = accountApi.getAccountIdsByRole(Role.INSTRUCTOR);
+        return memberApi.getMembersByAccountIds(accountIds);
+    }
+
+    private void removeMembership(Long teamId, Long memberId, TeamRole role, String notFoundMessage) {
+        requireTeam(teamId);
+
+        TeamMembership membership = teamMembershipRepository.findByTeamIdAndMemberId(teamId, memberId)
+                .filter(m -> m.getRole() == role)
+                .orElseThrow(() -> new NotFoundException(notFoundMessage));
+
+        teamMembershipRepository.delete(membership);
     }
 }
