@@ -301,11 +301,61 @@ class TeamServiceTest {
         verify(teamMembershipRepository, never()).delete(any());
     }
 
+    @Test
+    void getMembersWithoutTeam_memberOnOneTeam_isNotIncluded() {
+        when(teamMembershipRepository.findDistinctMemberIds()).thenReturn(List.of(10L));
+
+        MemberInfo onTeam = mockMember(10L, "Jens", "Hansen");
+        MemberInfo withoutTeam = mockMember(20L, "Peter", "Hansen");
+
+        when(memberApi.getAllMembers()).thenReturn(List.of(onTeam, withoutTeam));
+
+
+        List<TeamMemberResponse> result = teamService.getMembersWithoutTeam();
+
+
+        assertThat(result).extracting(TeamMemberResponse::id)
+                .doesNotContain(10L);
+
+        assertThat(result).extracting(TeamMemberResponse::id)
+                .containsExactly(20L);
+    }
+
+    @Test
+    void getMembersWithoutTeam_noMembers_returnsEmptyList() {
+        when(teamMembershipRepository.findDistinctMemberIds()).thenReturn(List.of());
+        when(memberApi.getAllMembers()).thenReturn(List.of());
+
+
+        List<TeamMemberResponse> result = teamService.getMembersWithoutTeam();
+
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void getMembersWithoutTeam_allWithoutTeam_returnsAllSorted() {
+        when(teamMembershipRepository.findDistinctMemberIds()).thenReturn(List.of());
+
+        MemberInfo bo = mockMember(10L, "bo", "Nielsen");
+        MemberInfo andersJensen = mockMember(11L, "Anders", "Jensen");
+        MemberInfo andersAndersen = mockMember(12L, "anders", "Andersen");
+
+        when(memberApi.getAllMembers()).thenReturn(List.of(bo, andersJensen, andersAndersen));
+
+
+        List<TeamMemberResponse> result = teamService.getMembersWithoutTeam();
+
+
+        assertThat(result).extracting(TeamMemberResponse::id)
+                .containsExactly(12L, 11L, 10L);
+    }
+
     private MemberInfo mockMember(Long id, String firstName, String lastName) {
         MemberInfo member = mock(MemberInfo.class);
-        when(member.id()).thenReturn(id);
-        when(member.firstName()).thenReturn(firstName);
-        when(member.lastName()).thenReturn(lastName);
+        lenient().when(member.id()).thenReturn(id);
+        lenient().when(member.firstName()).thenReturn(firstName);
+        lenient().when(member.lastName()).thenReturn(lastName);
         return member;
     }
 }
