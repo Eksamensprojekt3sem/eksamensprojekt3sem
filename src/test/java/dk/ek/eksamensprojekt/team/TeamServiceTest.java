@@ -221,6 +221,87 @@ class TeamServiceTest {
     }
 
     @Test
+    void addStudent_savesMembershipAsStudent() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.existsByTeamIdAndMemberId(1L, 10L)).thenReturn(false);
+
+
+        teamService.addStudent(1L, 10L);
+
+
+        verify(teamMembershipRepository).save(any(TeamMembership.class));
+    }
+
+    @Test
+    void addStudent_memberAlreadyOnTeam_throwsConflictException() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.existsByTeamIdAndMemberId(1L, 10L)).thenReturn(true);
+
+
+        assertThatThrownBy(() -> teamService.addStudent(1L, 10L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Medlemmet er allerede på holdet.");
+
+
+        verify(teamMembershipRepository, never()).save(any());
+
+    }
+
+    @Test
+    void addStudent_unknownTeam_throwsNotFoundException() {
+        when(teamRepository.existsById(1L)).thenReturn(false);
+
+
+        assertThatThrownBy(() -> teamService.addStudent(1L, 10L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Holdet findes ikke.");
+
+
+        verify(teamMembershipRepository, never()).save(any());
+    }
+
+    @Test
+    void addStudent_unknownMember_throwsNotFoundException() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(memberApi.getMember(10L)).thenThrow(new NotFoundException("Medlemmet blev ikke fundet."));
+
+
+        assertThatThrownBy(() -> teamService.addStudent(1L, 10L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Medlemmet blev ikke fundet.");
+
+
+        verify(teamMembershipRepository, never()).save(any());
+    }
+
+    @Test
+    void removeStudent_deletesOnlyTheMembership() {
+        TeamMembership membership = TeamMembership.create(1L, 10L, TeamRole.STUDENT);
+
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.findByTeamIdAndMemberId(1L, 10L)).thenReturn(Optional.of(membership));
+
+        teamService.removeStudent(1L, 10L);
+
+        verify(teamMembershipRepository).delete(membership);
+        verifyNoInteractions(memberApi);
+    }
+
+    @Test
+    void removeStudent_memberIsNotStudentOnTeam_throwsNotFoundException() {
+        TeamMembership instructor = TeamMembership.create(1L, 10L, TeamRole.INSTRUCTOR);
+
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.findByTeamIdAndMemberId(1L, 10L)).thenReturn(Optional.of(instructor));
+
+        assertThatThrownBy(() -> teamService.removeStudent(1L, 10L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Medlemmet er ikke på holdet.");
+
+        verify(teamMembershipRepository, never()).delete(any());
+    }
+
+    @Test
     void getMembersWithoutTeam_memberOnOneTeam_isNotIncluded() {
         when(teamMembershipRepository.findDistinctMemberIds()).thenReturn(List.of(10L));
 
