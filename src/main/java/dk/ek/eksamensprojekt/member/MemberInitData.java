@@ -22,13 +22,14 @@ class MemberInitData implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-
-        Long count = memberRepository.count();
-
-        if (count > 0) {
-            return;
+        if (memberRepository.count() == 0) {
+            createSampleMembers();
         }
 
+        createInstructorMember();
+    }
+
+    private void createSampleMembers() {
         Long member1Id = accountApi.getAccountId("member1@example.dk");
         Long member2Id = accountApi.getAccountId("member2@example.dk");
         Long parent1Id = accountApi.getAccountId("parent1@example.dk");
@@ -47,7 +48,17 @@ class MemberInitData implements CommandLineRunner {
                 Member.create(parent2Id, "Anders", "Nielsen", LocalDate.of(2017, 7, 21), "Testvej 5", "2500", "Valby", null, BeltGrade.KYU_1));
 
         memberRepository.saveAll(members);
-
     }
 
+    private void createInstructorMember() {
+        Long instructorAccountId = accountApi.getAccountId("instructor@example.dk");
+
+        if (memberRepository.findFirstByAccountId(instructorAccountId).isPresent()) {
+            return;
+        }
+
+        memberRepository.save(Member.create(instructorAccountId, "Ida", "Instruktør",
+                LocalDate.of(1990, 5, 15), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1));
+
+    }
 }

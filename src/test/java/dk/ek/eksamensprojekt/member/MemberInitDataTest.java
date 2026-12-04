@@ -24,7 +24,7 @@ public class MemberInitDataTest {
     void shouldSeedMembersOnStartup() {
         List<Member> members = memberRepository.findAll();
 
-        assertThat(members).hasSize(10);
+        assertThat(members).hasSize(11);
 
         assertThat(members)
                 .extracting(Member::getBeltGrade)
@@ -47,7 +47,7 @@ public class MemberInitDataTest {
 
         long countAfter = memberRepository.count();
 
-        assertThat(countBefore).isEqualTo(10);
+        assertThat(countBefore).isEqualTo(11);
         assertThat(countAfter).isEqualTo(countBefore);
     }
 
@@ -57,12 +57,13 @@ public class MemberInitDataTest {
         Long member2Id = accountApi.getAccountId("member2@example.dk");
         Long parent1Id = accountApi.getAccountId("parent1@example.dk");
         Long parent2Id = accountApi.getAccountId("parent2@example.dk");
+        Long instructorId = accountApi.getAccountId("instructor@example.dk");
 
         List<Member> members = memberRepository.findAll();
 
         assertThat(members)
                 .extracting(Member::getAccountId)
-                .containsOnly(member1Id, member2Id, parent1Id, parent2Id);
+                .containsOnly(member1Id, member2Id, parent1Id, parent2Id, instructorId);
 
         assertThat(members)
                 .filteredOn(member -> member.getAccountId().equals(parent1Id))
@@ -78,6 +79,10 @@ public class MemberInitDataTest {
 
         assertThat(members)
                 .filteredOn(member -> member.getAccountId().equals(member2Id))
+                .hasSize(1);
+
+        assertThat(members)
+                .filteredOn(member -> member.getAccountId().equals(instructorId))
                 .hasSize(1);
     }
 }
