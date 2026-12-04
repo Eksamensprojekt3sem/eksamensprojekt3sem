@@ -77,6 +77,10 @@ class Grading {
             comment = null;
         }
 
+        if (gradedOn.isAfter(LocalDate.now())) {
+            throw new InvalidInputException("Datoen må ikke ligge i fremtiden.");
+        }
+
 
         return new Grading(memberId, grade, gradedOn, result, comment);
     }

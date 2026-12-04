@@ -1,12 +1,13 @@
 package dk.ek.eksamensprojekt.grading;
 
 import dk.ek.eksamensprojekt.account.AccountApi;
+import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.MemberApi;
+import dk.ek.eksamensprojekt.member.MemberInfo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.lang.reflect.Member;
 import java.util.List;
 
 @Service
@@ -46,8 +47,11 @@ class GradingService {
     @Transactional
     GradingResponse create(Long memberId, CreateGradingRequest request) {
 
-        memberApi.getMember(memberId);
+        MemberInfo memberInfo = memberApi.getMember(memberId);
 
+        if (request.grade().compareTo(memberInfo.beltGrade()) <= 0) {
+            throw new InvalidInputException("Graden skal være højere end medlemmets nuværende grad.");
+        }
         Grading grading = Grading.create(memberId, request.grade(), request.gradedOn(), request.result(), request.comment());
 
         Grading saved = gradingRepository.save(grading);

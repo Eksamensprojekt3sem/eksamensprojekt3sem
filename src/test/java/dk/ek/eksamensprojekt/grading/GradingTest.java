@@ -104,4 +104,45 @@ class GradingTest {
 
         assertNull(grading.getComment());
     }
+
+    @Test
+    void allowsGradeOnYesterday() {
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        Grading grading = Grading.create(
+                MEMBER_ID, GRADE, yesterday, RESULT, "God graduering"
+        );
+
+        assertAll(
+                () -> assertEquals(MEMBER_ID, grading.getMemberId()),
+                () -> assertEquals(GRADE, grading.getGrade()),
+                () -> assertEquals(yesterday, grading.getGradedOn()),
+                () -> assertEquals(RESULT, grading.getResult()),
+                () -> assertEquals("God graduering", grading.getComment())
+        );
+    }
+
+    @Test
+    void allowsGradeOnToday() {
+        LocalDate today = LocalDate.now();
+        Grading grading = Grading.create(
+                MEMBER_ID, GRADE, today, RESULT, "God graduering"
+        );
+
+        assertAll(
+                () -> assertEquals(MEMBER_ID, grading.getMemberId()),
+                () -> assertEquals(GRADE, grading.getGrade()),
+                () -> assertEquals(today, grading.getGradedOn()),
+                () -> assertEquals(RESULT, grading.getResult()),
+                () -> assertEquals("God graduering", grading.getComment())
+        );
+    }
+
+    @Test
+    void rejectsGradingOnInFuture() {
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        assertThrows(InvalidInputException.class, () ->
+                Grading.create(MEMBER_ID, GRADE, tomorrow, RESULT, null)
+        );
+    }
 }
+
