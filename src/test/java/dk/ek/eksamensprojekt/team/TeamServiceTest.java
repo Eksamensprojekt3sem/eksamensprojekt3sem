@@ -1,6 +1,9 @@
 package dk.ek.eksamensprojekt.team;
 
+import dk.ek.eksamensprojekt.account.AccountApi;
+import dk.ek.eksamensprojekt.account.Role;
 import dk.ek.eksamensprojekt.common.ConflictException;
+import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.MemberApi;
 import dk.ek.eksamensprojekt.member.MemberInfo;
@@ -29,6 +32,9 @@ class TeamServiceTest {
 
     @Mock
     MemberApi memberApi;
+
+    @Mock
+    AccountApi accountApi;
 
     @InjectMocks
     TeamService teamService;
@@ -349,6 +355,103 @@ class TeamServiceTest {
 
         assertThat(result).extracting(TeamMemberResponse::id)
                 .containsExactly(12L, 11L, 10L);
+    }
+
+    @Test
+    void getInstructorCandidates_returnsOnlyInstructorsNotAlreadyOnTeam() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(accountApi.getAccountIdsByRole(Role.INSTRUCTOR)).thenReturn(List.of(100L, 200L));
+
+        MemberInfo onTeam = mockMember(10L, "Jens", "Hansen");
+        MemberInfo available = mockMember(20L, "Peter", "Hansen");
+
+        when(memberApi.getMembersByAccountIds(List.of(100L, 200L))).thenReturn(List.of(onTeam, available));
+        when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of(
+                TeamMembership.create(1L, 10L, TeamRole.STUDENT)));
+
+
+        List<TeamMemberResponse> result = teamService.getInstructorCandidates(1L);
+
+
+        assertThat(result).extracting(TeamMemberResponse::id)
+                .containsExactly(20L);
+    }
+
+    @Test
+    void addInstructor_savesMembershipAsInstructor() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(accountApi.getAccountIdsByRole(Role.INSTRUCTOR)).thenReturn(List.of(100L));
+
+        MemberInfo instructor = mockMember(10L, "Peter", "Hansen");
+
+        when(memberApi.getMembersByAccountIds(List.of(100L))).thenReturn(List.of(instructor));
+        when(teamMembershipRepository.existsByTeamIdAndMemberId(1L, 10L)).thenReturn(false);
+
+
+        teamService.addInstructor(1L, 10L);
+
+
+        verify(teamMembershipRepository).save(any(TeamMembership.class));
+    }
+
+    @Test
+    void addInstructor_memberWithoutInstructorAccount_throwsInvalidInputException() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(accountApi.getAccountIdsByRole(Role.INSTRUCTOR)).thenReturn(List.of(100L));
+
+        MemberInfo otherInstructor = mockMember(20L, "Peter", "Hansen");
+
+        when(memberApi.getMembersByAccountIds(List.of(100L))).thenReturn(List.of(otherInstructor));
+
+        assertThatThrownBy(() -> teamService.addInstructor(1L, 10L))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Medlemmet har ikke instruktør-rollen.");
+
+        verify(teamMembershipRepository, never()).save(any());
+    }
+
+    @Test
+    void addInstructor_memberAlreadyOnTeam_throwsConflictException() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(accountApi.getAccountIdsByRole(Role.INSTRUCTOR)).thenReturn(List.of(100L));
+
+        MemberInfo instructor = mockMember(10L, "Peter", "Hansen");
+
+        when(memberApi.getMembersByAccountIds(List.of(100L))).thenReturn(List.of(instructor));
+        when(teamMembershipRepository.existsByTeamIdAndMemberId(1L, 10L)).thenReturn(true);
+
+        assertThatThrownBy(() -> teamService.addInstructor(1L, 10L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Medlemmet er allerede på holdet.");
+
+        verify(teamMembershipRepository, never()).save(any());
+    }
+
+    @Test
+    void removeInstructor_deletesOnlyTheMembership() {
+        TeamMembership membership = TeamMembership.create(1L, 10L, TeamRole.INSTRUCTOR);
+
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.findByTeamIdAndMemberId(1L, 10L)).thenReturn(Optional.of(membership));
+
+        teamService.removeInstructor(1L, 10L);
+
+        verify(teamMembershipRepository).delete(membership);
+        verifyNoInteractions(memberApi);
+    }
+
+    @Test
+    void removeInstructor_memberIsNotInstructorOnTeam_throwsNotFoundException() {
+        TeamMembership student = TeamMembership.create(1L, 10L, TeamRole.STUDENT);
+
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.findByTeamIdAndMemberId(1L, 10L)).thenReturn(Optional.of(student));
+
+        assertThatThrownBy(() -> teamService.removeInstructor(1L, 10L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Instruktøren er ikke på holdet.");
+
+        verify(teamMembershipRepository, never()).delete(any());
     }
 
     private MemberInfo mockMember(Long id, String firstName, String lastName) {
