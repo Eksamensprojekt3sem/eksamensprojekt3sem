@@ -1,6 +1,9 @@
 package dk.ek.eksamensprojekt.team;
 
 import dk.ek.eksamensprojekt.common.ConflictException;
+import dk.ek.eksamensprojekt.common.NotFoundException;
+import dk.ek.eksamensprojekt.member.MemberApi;
+import dk.ek.eksamensprojekt.member.MemberInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -8,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,6 +23,12 @@ class TeamServiceTest {
 
     @Mock
     TeamRepository teamRepository;
+
+    @Mock
+    TeamMembershipRepository teamMembershipRepository;
+
+    @Mock
+    MemberApi memberApi;
 
     @InjectMocks
     TeamService teamService;
@@ -49,7 +59,7 @@ class TeamServiceTest {
         when(teamRepository.existsByNameIgnoreCase("Børnehold")).thenReturn(true);
 
         assertThatThrownBy(() -> teamService.create(new CreateTeamRequest("Børnehold", null)))
-        .isInstanceOf(ConflictException.class);
+                .isInstanceOf(ConflictException.class);
 
         verify(teamRepository, never()).save(any());
     }
@@ -104,5 +114,117 @@ class TeamServiceTest {
         List<TeamInfo> list = teamService.getAllTeams();
 
         assertThat(list).extracting(TeamInfo::name).containsExactly("Test 1", "Test 2", "Test 3");
+    }
+
+    @Test
+    void getDetails_putsStudentsAndInstructorsInSeparateLists() {
+        Team team = Team.create("Begyndere", "For elever der lige er startet.");
+        when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
+
+        when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of(
+                TeamMembership.create(1L, 10L, TeamRole.STUDENT),
+                TeamMembership.create(1L, 20L, TeamRole.INSTRUCTOR)));
+
+        MemberInfo student = mockMember(10L, "Jens", "Hansen");
+        MemberInfo instructor = mockMember(20L, "Peter", "Hansen");
+
+        when(memberApi.getMembers(List.of(10L, 20L))).thenReturn(List.of(student, instructor));
+
+
+        TeamDetailResponse result = teamService.getDetails(1L);
+
+
+        assertThat(result.students()).extracting(TeamMemberResponse::id).containsExactly(10L);
+        assertThat(result.instructors()).extracting(TeamMemberResponse::id).containsExactly(20L);
+    }
+
+    @Test
+    void getDetails_sortsBothListsByName() {
+        Team team = Team.create("Begyndere", "For elever der lige er startet.");
+        when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
+
+        when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of(
+                TeamMembership.create(1L, 10L, TeamRole.STUDENT),
+                TeamMembership.create(1L, 11L, TeamRole.STUDENT),
+                TeamMembership.create(1L, 20L, TeamRole.INSTRUCTOR),
+                TeamMembership.create(1L, 21L, TeamRole.INSTRUCTOR)));
+
+        MemberInfo zara = mockMember(10L, "zara", "Hansen");
+        MemberInfo anders = mockMember(11L, "Anders", "Jensen");
+        MemberInfo yuki = mockMember(20L, "Yuki", "Sato");
+        MemberInfo bo = mockMember(21L, "bo", "Nielsen");
+
+        when(memberApi.getMembers(List.of(10L, 11L, 20L, 21L)))
+                .thenReturn(List.of(zara, anders, yuki, bo));
+
+
+        TeamDetailResponse result = teamService.getDetails(1L);
+
+
+        assertThat(result.students()).extracting(TeamMemberResponse::firstName)
+                .containsExactly("Anders", "zara");
+
+        assertThat(result.instructors()).extracting(TeamMemberResponse::firstName)
+                .containsExactly("bo", "Yuki");
+
+    }
+
+    @Test
+    void getDetails_teamWithoutMembers_returnsTwoEmptyLists() {
+        Team team = Team.create("Begyndere", "For elever der lige er startet.");
+        when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
+        when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of());
+
+
+        TeamDetailResponse result = teamService.getDetails(1L);
+
+
+        assertThat(result.students()).isEmpty();
+        assertThat(result.instructors()).isEmpty();
+    }
+
+    @Test
+    void getDetails_instructorIsNotListedAmongStudents() {
+        Team team = Team.create("Begyndere", "For elever der lige er startet.");
+        when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
+
+        when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of(
+                TeamMembership.create(1L, 10L, TeamRole.STUDENT),
+                TeamMembership.create(1L, 20L, TeamRole.INSTRUCTOR)));
+
+        MemberInfo student = mockMember(10L, "Jens", "Hansen");
+        MemberInfo instructor = mockMember(20L, "Peter", "Hansen");
+
+        when(memberApi.getMembers(List.of(10L, 20L))).thenReturn(List.of(student, instructor));
+
+
+        TeamDetailResponse result = teamService.getDetails(1L);
+
+
+        assertThat(result.students()).extracting(TeamMemberResponse::id)
+                .doesNotContain(20L);
+
+        assertThat(result.instructors()).extracting(TeamMemberResponse::id)
+                .containsExactly(20L);
+
+    }
+
+    @Test
+    void getDetails_unknownTeam_throwsNotFoundException() {
+        when(teamRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> teamService.getDetails(99L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Holdet findes ikke.");
+
+        verify(memberApi, never()).getMembers(any());
+    }
+
+    private MemberInfo mockMember(Long id, String firstName, String lastName) {
+        MemberInfo member = mock(MemberInfo.class);
+        when(member.id()).thenReturn(id);
+        when(member.firstName()).thenReturn(firstName);
+        when(member.lastName()).thenReturn(lastName);
+        return member;
     }
 }
