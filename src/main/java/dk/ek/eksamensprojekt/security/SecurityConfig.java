@@ -26,7 +26,9 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/events").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/events").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/teams").hasAnyRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/teams").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")                        // plads til nye endpoints
+                        .requestMatchers(HttpMethod.GET, "/api/teams").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/members/*/gradings").authenticated()
+                        // plads til nye endpoints
                         .anyRequest().denyAll())
                 .formLogin(form -> form
                         .loginProcessingUrl("/api/login")
