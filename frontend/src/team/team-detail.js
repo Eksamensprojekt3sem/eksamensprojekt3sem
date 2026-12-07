@@ -7,7 +7,7 @@ export function renderTeamDetail(team, unassigned, candidates, isAdmin) {
     const layout = document.createElement("div");
     layout.className = "grid grid--2";
 
-    const memberRows = team.members.map(member => createRow({
+    const memberRows = team.students.map(member => createRow({
         initials: member.firstName.charAt(0) + member.lastName.charAt(0),
         name: member.firstName + " " + member.lastName,
         href: "/members/" + member.id,
@@ -31,7 +31,7 @@ export function renderTeamDetail(team, unassigned, candidates, isAdmin) {
         button: createButton("Tilføj", "btn btn--outline btn--sm")
     }));
 
-    const membersCard = createCard("Medlemmer på holdet", team.members.length, memberRows, "Ingen medlemmer på holdet");
+    const membersCard = createCard("Medlemmer på holdet", team.students.length, memberRows, "Ingen medlemmer på holdet");
     const instructorsCard = createCard("Instruktører", team.instructors.length, instructorRows, "Ingen instruktører på holdet");
     const unassignedCard = createCard("Medlemmer uden hold", unassigned.length, unassignedRows, "Alle medlemmer er på et hold");
 
