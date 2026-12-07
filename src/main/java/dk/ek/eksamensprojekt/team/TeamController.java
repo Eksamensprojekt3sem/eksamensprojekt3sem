@@ -41,4 +41,28 @@ class TeamController {
     ResponseEntity<List<TeamMemberResponse>> getInstructorCandidates(@PathVariable Long id) {
         return ResponseEntity.ok(teamService.getInstructorCandidates(id));
     }
+
+    @PostMapping("/{teamId}/members")
+    ResponseEntity<Void> addStudent(@PathVariable Long teamId, @Valid @RequestBody AddTeamMemberRequest request) {
+        teamService.addStudent(teamId, request.memberId());
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @DeleteMapping("/{teamId}/members/{memberId}")
+    ResponseEntity<Void> removeStudent(@PathVariable Long teamId, @PathVariable Long memberId) {
+        teamService.removeStudent(teamId, memberId);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
+
+    @PostMapping("/{teamId}/instructors")
+    ResponseEntity<Void> addInstructor(@PathVariable Long teamId, @Valid @RequestBody AddTeamMemberRequest request) {
+        teamService.addInstructor(teamId, request.memberId());
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @DeleteMapping("/{teamId}/instructors/{memberId}")
+    ResponseEntity<Void> removeInstructor(@PathVariable Long teamId, @PathVariable Long memberId) {
+        teamService.removeInstructor(teamId, memberId);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
 }
