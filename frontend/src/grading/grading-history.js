@@ -7,13 +7,13 @@ function renderGradingResult(result) {
     div.className = "flex flex-wrap items-center gap-2";
 
     const span = document.createElement("span");
-     if (result === "PASSED" || result === "PASSED_KALI") {
-         span.className = "badge status--active";
-         span.textContent = "✓ Bestået";
-     } else {
-         span.className = "badge status--overdue";
-         span.textContent = "× Ikke bestået";
-     }
+    if (result === "PASSED" || result === "PASSED_KALI") {
+        span.className = "badge status--active";
+        span.append(createIcon("i-check"), " Bestået");
+    } else {
+        span.className = "badge status--overdue";
+        span.append(createIcon("i-x"), " Ikke bestået");
+    }
 
      div.append(span);
 
