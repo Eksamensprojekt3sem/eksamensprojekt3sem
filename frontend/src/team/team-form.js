@@ -29,26 +29,40 @@ function  buildField(labelText, id, name, tag, maxLength, required, placeholder)
 
 export function renderTeamForm() {
     const form = document.createElement("form");
-    form.className = "stack";
+    form.className = "card";
 
-    const nameField = buildField("Holdnavn", "team-name", "name", "input", 100, true, "Fx Børnehold 8-12");
+    const header = document.createElement("div");
+    header.className = "card__header";
+
+    const title = document.createElement("h2");
+    title.className = "card__title";
+    title.textContent = "Opret hold";
+    header.append(title);
+
+    const body = document.createElement("div");
+    body.className = "card__body stack";
+
+    const formError = document.createElement("div");
+    formError.className = "error-msg";
+    formError.id = "team-form-error";
+    formError.hidden = true;
+
+    const nameField = buildField("Holdnavn", "team-name", "name", "input", 100, true, "Fx Børnehold 8–12");
     const descField = buildField("Beskrivelse", "team-desc", "description", "textarea", 200, false, "Kort beskrivelse af holdet");
 
-    const actions = document.createElement("div");
+    body.append(formError, nameField, descField);
 
+    const footer = document.createElement("div");
+    footer.className = "card__footer";
 
     const button = document.createElement("button");
     button.className = "btn btn--primary";
     button.type = "submit";
     button.textContent = "Opret hold";
 
-    const cancel = document.createElement("button");
-    cancel.className = "btn btn--ghost";
-    cancel.type = "button";
-    cancel.textContent = "Annullér";
+    footer.append(button);
 
-    actions.append(button, cancel);
-    form.append(nameField, descField, actions);
+    form.append(header, body, footer);
 
     return form;
 }
