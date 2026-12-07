@@ -28,6 +28,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/teams").hasAnyRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/teams").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/members/*/gradings").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/members/*/gradings").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/teams/*").hasAnyRole("ADMIN", "INSTRUCTOR")
                         .requestMatchers(HttpMethod.GET, "/api/teams/*/instructor-candidates").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/teams/*/members").hasAnyRole("INSTRUCTOR", "ADMIN")
