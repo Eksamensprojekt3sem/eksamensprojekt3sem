@@ -21,6 +21,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(GradingController.class)
 class GradingControllerTest {
 
+    private static final String VALID_BODY = """
+        {"grade": "KYU_3", "gradedOn": "2026-12-03", "result": "PASSED_KALI", "comment": "Bestået"}
+        """;
+
     @Autowired
     MockMvc mockMvc;
 
@@ -136,8 +140,91 @@ class GradingControllerTest {
     void postAsInstructorReturns201() throws Exception {
         when(gradingService.create(eq(1L), any())).thenReturn(new GradingResponse(1L, BeltGrade.KYU_3, LocalDate.of(2026, 12, 3), GradingResult.PASSED_KALI, "Bestået"));
 
-        mockMvc.perform(post("/api/gradings").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content())
+        mockMvc.perform(post("/api/members/1/gradings").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.grade").value("KYU_3"));
+
+
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void postAsAdminReturns201() throws Exception {
+        when(gradingService.create(eq(1L), any())).thenReturn(new GradingResponse(1L, BeltGrade.KYU_3, LocalDate.of(2026, 12, 3), GradingResult.PASSED_KALI, "Bestået"));
+
+        mockMvc.perform(post("/api/members/1/gradings").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.grade").value("KYU_3"));
+
+
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void postMissingGradeReturns400() throws Exception {
+        mockMvc.perform(post("/api/members/1/gradings").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"gradedOn\": \"2026-12-03\", \"result\": \"PASSED_KALI\", \"comment\": \"Bestået\"}"))
+                .andExpect(status().isBadRequest());
+
+
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void postMissingGradedOnReturns400() throws Exception {
+        mockMvc.perform(post("/api/members/1/gradings").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"grade\": \"KYU_3\", \"result\": \"PASSED_KALI\", \"comment\": \"Bestået\"}"))
+                .andExpect(status().isBadRequest());
+
+
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void postMissingResultReturns400() throws Exception {
+        mockMvc.perform(post("/api/members/1/gradings").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"grade\": \"KYU_3\", \"gradedOn\": \"2026-12-03\", \"comment\": \"Bestået\"}"))
+                .andExpect(status().isBadRequest());
+
+
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void postTooLongCommentReturns400() throws Exception {
+        String longComment = "a".repeat(Grading.COMMENT_MAX_LENGTH + 1);
+        mockMvc.perform(post("/api/members/1/gradings").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"grade\": \"KYU_3\", \"gradedOn\": \"2026-12-03\", \"result\": \"PASSED_KALI\", \"comment\": \"" + longComment + "\"}"))
+                .andExpect(status().isBadRequest());
+
+
+
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void postUnknownMemberReturns404() throws Exception {
+        when(gradingService.create(eq(99L), any())).thenThrow(new NotFoundException("Medlemmet findes ikke"));
+
+        mockMvc.perform(post("/api/members/99/gradings").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isNotFound());
+
+
+
+    }
+
+    @Test
+    @WithMockUser(roles = "MEMBER")
+    void postAsMemberReturns403() throws Exception {
+        mockMvc.perform(post("/api/members/1/gradings").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"grade\": \"KYU_3\", \"gradedOn\": \"2026-12-03\", \"comment\": \"Bestået\"}"))
+                .andExpect(status().isForbidden());
 
 
 
