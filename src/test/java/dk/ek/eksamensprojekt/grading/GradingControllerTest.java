@@ -219,12 +219,12 @@ class GradingControllerTest {
 
     }
 
+
     @Test
-    @WithMockUser(roles = "MEMBER")
-    void postAsMemberReturns403() throws Exception {
+    void postWithoutLoginReturns401() throws Exception {
         mockMvc.perform(post("/api/members/1/gradings").with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"grade\": \"KYU_3\", \"gradedOn\": \"2026-12-03\", \"comment\": \"Bestået\"}"))
-                .andExpect(status().isForbidden());
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isUnauthorized());
 
 
 
