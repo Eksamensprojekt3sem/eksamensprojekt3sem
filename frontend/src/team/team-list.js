@@ -13,10 +13,6 @@ export function renderTeamList(teams) {
         const li = document.createElement("li");
         li.className = "list__item";
 
-        const span = document.createElement("span");
-        span.className = "avatar";
-        span.textContent = team.name[0];
-
         const div = document.createElement("div");
         div.className = "list__main";
 
@@ -28,7 +24,7 @@ export function renderTeamList(teams) {
         small.className = "member__sub";
         small.textContent = team.description;
         div.append(strong, small);
-        li.append(span, div);
+        li.append(div);
         ul.append(li);
     }
 
