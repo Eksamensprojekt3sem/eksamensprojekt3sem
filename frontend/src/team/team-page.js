@@ -1,6 +1,7 @@
-import {getTeams} from "./team-api.js";
+import {createTeam, getTeams} from "./team-api.js";
 import {renderTeamList} from "./team-list.js";
 import {getUser} from "../common/session.js";
+import {renderTeamForm} from "./team-form.js";
 
 export function TeamPage() {
     const div = document.createElement("div");
@@ -68,6 +69,13 @@ export function TeamPage() {
     errorMessage.id = "team-error-message";
     errorMessage.hidden = true;
 
+    const user = getUser();
+    if (user.roles.includes("ROLE_ADMIN")) {
+        const form = renderTeamForm();
+        layout.append(form);
+        initTeamForm(form, card, countBadge, errorMessage);
+    }
+
     div.append(errorMessage, layout);
 
     showTeams(card, countBadge, errorMessage);
@@ -77,6 +85,10 @@ export function TeamPage() {
 
 async function showTeams(card, countBadge, errorMessage) {
     try {
+        const oldList = card.querySelector(".list, .empty");
+        if (oldList) {
+            oldList.remove();
+        }
         const teams = await getTeams();
 
         const user = getUser();
@@ -89,4 +101,45 @@ async function showTeams(card, countBadge, errorMessage) {
         errorMessage.textContent = error.message;
         errorMessage.hidden = false;
     }
+}
+
+function initTeamForm(form, card, countBadge, errorMessage) {
+    const formError = form.querySelector("#team-form-error");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideFormErrors(form);
+
+        const data = Object.fromEntries(new FormData(form));
+
+        try {
+            await createTeam(data);
+            form.reset();
+            showTeams(card, countBadge, errorMessage);
+        } catch (error) {
+            if (error.status === 409) {
+                showFieldError(form, "name", error.message);
+            } else if (error.status === 400 && Object.keys(error.fieldErrors).length > 0) {
+                for (const [name, message] of Object.entries(error.fieldErrors)) {
+                    showFieldError(form, name, message);
+                }
+            } else {
+                formError.textContent = error.message;
+                formError.hidden = false;
+            }
+        }
+    });
+}
+
+function hideFormErrors(form) {
+    for (const error of form.querySelectorAll(".error-msg")) {
+        error.hidden = true;
+    }
+}
+
+function showFieldError(form, name, message) {
+    const input = form.querySelector(`[name="${name}"]`);
+    const error = input.closest(".form-field").querySelector(".error-msg");
+    error.textContent = message;
+    error.hidden = false;
 }
