@@ -315,6 +315,21 @@ class GradingServiceTest {
 
     }
 
+    @Test
+    void createRejectsLowerGrade() {
+        //Arrange
+        Long memberId = 1L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_9, LocalDate.of(2026, 11, 15), GradingResult.PASSED, null);
+        when(memberApi.getMember(memberId)).thenReturn(new MemberInfo(1L, "Peter", "Pedal", BeltGrade.KYU_8, 30));
+
+        //Act & Assert
+        assertThrows(InvalidInputException.class, () -> gradingService.create(memberId, request));
+
+        verify(gradingRepository, never()).save(any());
+        verify(memberApi, never()).updateBeltGrade(any(), any());
+    }
+
 
 
     @Test
@@ -361,5 +376,56 @@ class GradingServiceTest {
 
         //Assert
         assertEquals(BeltGrade.KYU_3, result.grade());
+    }
+
+    @Test
+    void createPassedUpdatesBeltGrade() {
+        //Arrange
+        Long memberId = 1L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_7, LocalDate.of(2026, 11, 15), GradingResult.PASSED, "Flot");
+        when(memberApi.getMember(memberId)).thenReturn(new MemberInfo(1L, "Peter", "Pedal", BeltGrade.KYU_8, 30));
+        when(gradingRepository.save(any(Grading.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        //Act
+        GradingResponse result = gradingService.create(memberId, request);
+
+        //Assert
+        assertEquals(BeltGrade.KYU_7, result.grade());
+        verify(memberApi).updateBeltGrade(1L, BeltGrade.KYU_7);
+    }
+
+    @Test
+    void createPassedKaliUpdatesBeltGrade() {
+        //Arrange
+        Long memberId = 1L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_7, LocalDate.of(2026, 11, 15), GradingResult.PASSED_KALI, "Flot");
+        when(memberApi.getMember(memberId)).thenReturn(new MemberInfo(1L, "Peter", "Pedal", BeltGrade.KYU_8, 30));
+        when(gradingRepository.save(any(Grading.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        //Act
+        GradingResponse result = gradingService.create(memberId, request);
+
+        //Assert
+        assertEquals(BeltGrade.KYU_7, result.grade());
+        verify(memberApi).updateBeltGrade(1L, BeltGrade.KYU_7);
+    }
+
+    @Test
+    void createFailedDoesNotUpdateBeltGrade() {
+        //Arrange
+        Long memberId = 1L;
+        CreateGradingRequest request = new CreateGradingRequest(
+                BeltGrade.KYU_7, LocalDate.of(2026, 11, 15), GradingResult.FAILED, "Flot");
+        when(memberApi.getMember(memberId)).thenReturn(new MemberInfo(1L, "Peter", "Pedal", BeltGrade.KYU_8, 30));
+        when(gradingRepository.save(any(Grading.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        //Act
+        GradingResponse result = gradingService.create(memberId, request);
+
+        //Assert
+        assertEquals(BeltGrade.KYU_7, result.grade());
+        verify(memberApi, never()).updateBeltGrade(any(), any());
     }
 }
