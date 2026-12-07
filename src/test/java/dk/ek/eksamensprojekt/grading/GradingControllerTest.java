@@ -2,9 +2,11 @@ package dk.ek.eksamensprojekt.grading;
 
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.BeltGrade;
+import dk.ek.eksamensprojekt.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 @WebMvcTest(GradingController.class)
+@Import(SecurityConfig.class)
 class GradingControllerTest {
 
     private static final String VALID_BODY = """
@@ -219,6 +222,21 @@ class GradingControllerTest {
 
     }
 
+    @Test
+    @WithMockUser(roles = "MEMBER")
+    void postAsMemberReturns403() throws Exception {
+        mockMvc.perform(post("/api/members/1/gradings").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "PARENT")
+    void postAsParentReturns403() throws Exception {
+        mockMvc.perform(post("/api/members/1/gradings").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isForbidden());
+    }
 
     @Test
     void postWithoutLoginReturns401() throws Exception {
