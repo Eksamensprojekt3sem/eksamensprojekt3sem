@@ -3,11 +3,7 @@ package dk.ek.eksamensprojekt.team;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -29,5 +25,20 @@ class TeamController {
     @GetMapping
     ResponseEntity<List<TeamResponse>> getAll() {
         return ResponseEntity.ok(teamService.getAll());
+    }
+
+    @GetMapping("/{id}")
+    ResponseEntity<TeamDetailResponse> getTeam(@PathVariable Long id) {
+        return ResponseEntity.ok(teamService.getDetails(id));
+    }
+
+    @GetMapping("/unassigned-members")
+    ResponseEntity<List<TeamMemberResponse>> getUnassigned() {
+        return ResponseEntity.ok(teamService.getMembersWithoutTeam());
+    }
+
+    @GetMapping("/{id}/instructor-candidates")
+    ResponseEntity<List<TeamMemberResponse>> getInstructorCandidates(@PathVariable Long id) {
+        return ResponseEntity.ok(teamService.getInstructorCandidates(id));
     }
 }
