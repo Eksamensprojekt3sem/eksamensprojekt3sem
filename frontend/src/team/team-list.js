@@ -1,4 +1,4 @@
-export function renderTeamList(teams) {
+export function renderTeamList(teams, canOpen) {
     if (teams.length === 0) {
         const empty = document.createElement("div");
         empty.className = "empty";
@@ -16,14 +16,18 @@ export function renderTeamList(teams) {
         const div = document.createElement("div");
         div.className = "list__main";
 
-        const strong = document.createElement("div");
-        strong.className = "member__name";
-        strong.textContent = team.name;
+        const name = document.createElement(canOpen ? "a" : "div");
+        name.className = "member__name";
+        name.textContent = team.name;
+        if (canOpen) {
+            name.href = "/teams/" + team.id;
+            name.setAttribute("data-navigo", "");
+        }
 
         const small = document.createElement("div");
         small.className = "member__sub";
         small.textContent = team.description;
-        div.append(strong, small);
+        div.append(name, small);
         li.append(div);
         ul.append(li);
     }
