@@ -56,6 +56,10 @@ class GradingService {
 
         Grading saved = gradingRepository.save(grading);
 
+        if (request.result().promotes()) {
+            memberApi.updateBeltGrade(memberId, request.grade());
+        }
+
         return GradingResponse.from(saved);
     }
 }
