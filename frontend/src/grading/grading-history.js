@@ -1,6 +1,6 @@
 import {formatBelt} from "../member/member-belt.js";
 import {getBeltColor} from "../member/member-belt.js";
-
+import {createIcon} from "../common/router.js";
 
 function renderGradingResult(result) {
     const div = document.createElement("div");
