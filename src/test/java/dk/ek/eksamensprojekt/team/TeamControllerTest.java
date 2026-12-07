@@ -18,8 +18,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -169,4 +168,110 @@ class TeamControllerTest {
         mockMvc.perform(get("/api/teams/1/instructor-candidates"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void addStudent_asInstructor_returns201() throws Exception {
+        mockMvc.perform(post("/api/teams/1/members").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\": 2}"))
+                .andExpect(status().isCreated());
+
+        verify(teamService).addStudent(1L, 2L);
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void addStudent_missingMemberId_returns400() throws Exception {
+        mockMvc.perform(post("/api/teams/1/members").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void addStudent_unknownMember_returns404() throws Exception {
+        doThrow(new NotFoundException("Medlemmet blev ikke fundet."))
+                .when(teamService).addStudent(1L, 999L);
+
+        mockMvc.perform(post("/api/teams/1/members").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\": 999}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void addStudent_alreadyOnTeam_returns409() throws Exception {
+        doThrow(new ConflictException("Medlemmet er allerede på holdet."))
+                .when(teamService).addStudent(1L, 2L);
+
+        mockMvc.perform(post("/api/teams/1/members").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\": 2}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser(roles = "MEMBER")
+    void addStudent_asMember_returns403() throws Exception {
+        mockMvc.perform(post("/api/teams/1/members").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\": 2}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void addStudent_unauthenticated_returns401() throws Exception {
+        mockMvc.perform(post("/api/teams/1/members").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\": 2}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void removeStudent_asInstructor_returns204() throws Exception {
+        mockMvc.perform(delete("/api/teams/1/members/2").with(csrf()))
+                .andExpect(status().isNoContent());
+
+        verify(teamService).removeStudent(1L, 2L);
+    }
+
+    @Test
+    @WithMockUser(roles = "PARENT")
+    void removeStudent_asParent_returns403() throws Exception {
+        mockMvc.perform(delete("/api/teams/1/members/2").with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void addInstructor_asAdmin_returns201() throws Exception {
+        mockMvc.perform(post("/api/teams/1/instructors").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\": 2}"))
+                .andExpect(status().isCreated());
+
+        verify(teamService).addInstructor(1L, 2L);
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void addInstructor_asInstructor_returns403() throws Exception {
+        mockMvc.perform(post("/api/teams/1/instructors").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\": 2}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void removeInstructor_asAdmin_returns204() throws Exception {
+        mockMvc.perform(delete("/api/teams/1/instructors/2").with(csrf()))
+                .andExpect(status().isNoContent());
+
+        verify(teamService).removeInstructor(1L, 2L);
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void removeInstructor_asInstructor_returns403() throws Exception {
+        mockMvc.perform(delete("/api/teams/1/instructors/2").with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
 }
