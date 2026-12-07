@@ -62,13 +62,13 @@ function renderGradingItem(grading) {
     icon.className = "grading-item__icon";
 
     if (grading.result === "PASSED") {
-        icon.textContent = "✓";
+        icon.append(createIcon("i-check-circle"));
         icon.classList.add("grading-item__icon--passed");
     } else if (grading.result === "PASSED_KALI") {
-        icon.textContent = "★";
+        icon.append(createIcon("i-alert"));
         icon.classList.add("grading-item__icon--kali");
     } else {
-        icon.textContent = "×";
+        icon.append(createIcon("i-x"));
         icon.classList.add("grading-item__icon--failed");
     }
 
