@@ -20,7 +20,7 @@ function renderGradingResult(result) {
      if (result === "PASSED_KALI") {
          const span2 = document.createElement("span");
          span2.className = "badge grading-kali";
-         span2.textContent = "★ Kali-grad";
+        span2.append(createIcon("i-alert"), " Kali-grad");
 
          div.append(span2);
      }
