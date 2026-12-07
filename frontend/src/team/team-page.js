@@ -1,5 +1,6 @@
 import {getTeams} from "./team-api.js";
 import {renderTeamList} from "./team-list.js";
+import {getUser} from "../common/session.js";
 
 export function TeamPage() {
     const div = document.createElement("div");
@@ -77,9 +78,13 @@ export function TeamPage() {
 async function showTeams(card, countBadge, errorMessage) {
     try {
         const teams = await getTeams();
+
+        const user = getUser();
+        const canOpen = user.roles.includes("ROLE_ADMIN") || user.roles.includes("ROLE_INSTRUCTOR");
+
         countBadge.textContent = teams.length;
         countBadge.hidden = false;
-        card.append(renderTeamList(teams));
+        card.append(renderTeamList(teams, canOpen));
     } catch (error) {
         errorMessage.textContent = error.message;
         errorMessage.hidden = false;
