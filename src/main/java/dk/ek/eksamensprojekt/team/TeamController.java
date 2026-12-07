@@ -27,6 +27,21 @@ class TeamController {
         return ResponseEntity.ok(teamService.getAll());
     }
 
+    @GetMapping("/{id}")
+    ResponseEntity<TeamDetailResponse> getTeam(@PathVariable Long id) {
+        return ResponseEntity.ok(teamService.getDetails(id));
+    }
+
+    @GetMapping("/unassigned-members")
+    ResponseEntity<List<TeamMemberResponse>> getUnassigned() {
+        return ResponseEntity.ok(teamService.getMembersWithoutTeam());
+    }
+
+    @GetMapping("/{id}/instructor-candidates")
+    ResponseEntity<List<TeamMemberResponse>> getInstructorCandidates(@PathVariable Long id) {
+        return ResponseEntity.ok(teamService.getInstructorCandidates(id));
+    }
+
     @PostMapping("/{teamId}/members")
     ResponseEntity<Void> addStudent(@PathVariable Long teamId, @Valid @RequestBody AddTeamMemberRequest request) {
         teamService.addStudent(teamId, request.memberId());

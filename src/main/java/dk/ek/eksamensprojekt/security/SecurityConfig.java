@@ -12,7 +12,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 @Configuration
-class SecurityConfig {
+public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -26,8 +26,10 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/events").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/events").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/teams").hasAnyRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/teams").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/teams").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/members/*/gradings").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/teams/*").hasAnyRole("ADMIN", "INSTRUCTOR")
+                        .requestMatchers(HttpMethod.GET, "/api/teams/*/instructor-candidates").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/teams/*/members").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/teams/*/members/*").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/teams/*/instructors").hasRole("ADMIN")
