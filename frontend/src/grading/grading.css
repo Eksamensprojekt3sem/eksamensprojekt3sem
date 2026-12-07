@@ -1,0 +1,88 @@
+.grading-latest {
+    border-color: var(--hk-ink);
+}
+
+.grading-latest .card__title::before {
+    content: "ⓘ";
+    margin-right: var(--sp-2);
+}
+
+.grading-kali {
+    background: var(--hk-ink);
+    color: var(--hk-surface);
+    border-color: var(--hk-ink);
+}
+
+.grading-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.grading-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-4);
+    padding-bottom: var(--sp-5);
+}
+
+.grading-item:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 36px;
+    bottom: 0;
+    left: 17px;
+    width: 2px;
+    background: var(--hk-line);
+}
+
+.grading-item:last-child {
+    padding-bottom: 0;
+}
+
+.grading-item__icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-weight: 600;
+}
+
+.grading-item__icon--passed {
+    background: var(--st-active-bg);
+    color: var(--st-active-fg);
+}
+
+.grading-item__icon--failed {
+    background: var(--st-overdue-bg);
+    color: var(--st-overdue-fg);
+}
+
+.grading-item__icon--kali {
+    background: var(--hk-ink);
+    color: var(--hk-surface);
+}
+
+.grading-item__content {
+    flex: 1;
+    min-width: 0;
+}
+
+.grading-item__content > p:first-child {
+    font-weight: 600;
+}
+
+@media (max-width: 720px) {
+    .grading-item {
+        gap: var(--sp-3);
+    }
+
+    .grading-history .card__body {
+        padding: var(--sp-4);
+    }
+}
