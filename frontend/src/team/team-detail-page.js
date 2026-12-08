@@ -4,7 +4,9 @@ import {
     getAvailableMembers,
     getInstructorCandidates,
     getTeam,
-    removeTeamMember
+    removeTeamMember,
+    addInstructor,
+    removeInstructor
 } from "./team-api.js";
 import {renderTeamDetail} from "./team-detail.js";
 
@@ -43,6 +45,8 @@ async function showTeam(content, errorMsg, id, state) {
         const actions = {
             onAdd: member => changeMembership(content, errorMsg, id, state, () => addTeamMember(id, member.id)),
             onRemove: member => changeMembership(content, errorMsg, id, state, () => removeTeamMember(id, member.id)),
+            onAddInstructor: memberId => changeMembership(content, errorMsg, id, state, () => addInstructor(id, memberId)),
+            onRemoveInstructor: member => changeMembership(content, errorMsg, id, state, () => removeInstructor(id, member.id)),
             search: state.search,
             onSearch: text => {
                 state.search = text;
