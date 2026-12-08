@@ -358,6 +358,75 @@ class TeamServiceTest {
     }
 
     @Test
+    void getAvailableMembers_memberOnOtherTeam_isIncluded() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of(
+                TeamMembership.create(1L, 20L, TeamRole.STUDENT)));
+
+        MemberInfo onOtherTeam = mockMember(10L, "Jens", "Hansen");
+        MemberInfo onThisTeam = mockMember(20L, "Peter", "Hansen");
+        MemberInfo withoutTeam = mockMember(30L, "Anna", "Nielsen");
+
+        when(memberApi.getAllMembers()).thenReturn(List.of(onOtherTeam, onThisTeam, withoutTeam));
+
+
+        List<TeamMemberResponse> result = teamService.getAvailableMembers(1L);
+
+
+        assertThat(result).extracting(TeamMemberResponse::id)
+                .containsExactlyInAnyOrder(10L, 30L);
+    }
+
+    @Test
+    void getAvailableMembers_instructorOnTeam_isNotIncluded() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of(
+                TeamMembership.create(1L, 10L, TeamRole.INSTRUCTOR)));
+
+        MemberInfo instructor = mockMember(10L, "Jens", "Hansen");
+        MemberInfo other = mockMember(20L, "Peter", "Hansen");
+
+        when(memberApi.getAllMembers()).thenReturn(List.of(instructor, other));
+
+
+        List<TeamMemberResponse> result = teamService.getAvailableMembers(1L);
+
+
+        assertThat(result).extracting(TeamMemberResponse::id)
+                .containsExactly(20L);
+    }
+
+    @Test
+    void getAvailableMembers_returnsSortedByName() {
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of());
+
+        MemberInfo bo = mockMember(10L, "bo", "Nielsen");
+        MemberInfo andersJensen = mockMember(11L, "Anders", "Jensen");
+        MemberInfo andersAndersen = mockMember(12L, "anders", "Andersen");
+
+        when(memberApi.getAllMembers()).thenReturn(List.of(bo, andersJensen, andersAndersen));
+
+
+        List<TeamMemberResponse> result = teamService.getAvailableMembers(1L);
+
+
+        assertThat(result).extracting(TeamMemberResponse::id)
+                .containsExactly(12L, 11L, 10L);
+    }
+
+    @Test
+    void getAvailableMembers_unknownTeam_throwsNotFound() {
+        when(teamRepository.existsById(99L)).thenReturn(false);
+
+        assertThatThrownBy(() -> teamService.getAvailableMembers(99L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Holdet findes ikke.");
+
+        verify(memberApi, never()).getAllMembers();
+    }
+
+    @Test
     void getInstructorCandidates_returnsOnlyInstructorsNotAlreadyOnTeam() {
         when(teamRepository.existsById(1L)).thenReturn(true);
         when(accountApi.getAccountIdsByRole(Role.INSTRUCTOR)).thenReturn(List.of(100L, 200L));
