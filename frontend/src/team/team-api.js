@@ -27,3 +27,11 @@ export function addTeamMember(teamId, memberId) {
 export function removeTeamMember(teamId, memberId) {
     return sendJSON("DELETE", "/api/teams/" + teamId + "/members/" + memberId);
 }
+
+export function addInstructor(teamId, memberId) {
+    return sendJSON("POST", "/api/teams/" + teamId + "/instructors", {memberId});
+}
+
+export function removeInstructor(teamId, memberId) {
+    return sendJSON("DELETE", "/api/teams/" + teamId + "/instructors/" + memberId);
+}

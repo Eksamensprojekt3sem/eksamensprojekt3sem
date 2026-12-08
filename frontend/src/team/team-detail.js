@@ -21,7 +21,9 @@ export function renderTeamDetail(team, available, candidates, isAdmin, actions) 
         initials: instructor.firstName.charAt(0) + instructor.lastName.charAt(0),
         name: instructor.firstName + " " + instructor.lastName,
         sub: "Instruktør",
-        button: isAdmin ? createButton("Fjern", "btn btn--danger btn--sm") : null
+        button: isAdmin
+            ? createActionButton("Fjern", "btn btn--danger btn--sm", () => actions.onRemoveInstructor(instructor))
+            : null
     }));
 
     const membersCard = createCard("Medlemmer på holdet", team.students.length, memberRows, "Ingen medlemmer på holdet");
@@ -29,7 +31,7 @@ export function renderTeamDetail(team, available, candidates, isAdmin, actions) 
     const availableCard = createAvailableCard(available, actions);
 
     if (isAdmin) {
-        instructorsCard.append(createInstructorForm(candidates));
+        instructorsCard.append(createInstructorForm(candidates, actions));
     }
 
     const rightColumn = document.createElement("div");
@@ -247,7 +249,7 @@ function createActionButton(text, className, action) {
     return button;
 }
 
-function createInstructorForm(candidates) {
+function createInstructorForm(candidates, actions) {
     const form = document.createElement("form");
     form.className = "card__section stack";
 
@@ -282,7 +284,28 @@ function createInstructorForm(candidates) {
     submit.className = "btn btn--primary";
     submit.textContent = "Tilføj instruktør";
 
-    form.addEventListener("submit", (event) => event.preventDefault());
+    // Knappen er deaktiveret, til der er valgt en instruktør
+    submit.disabled = true;
+
+    select.addEventListener("change", () => {
+        submit.disabled = select.value === "";
+    });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (select.value === "") {
+            return;
+        }
+
+        submit.disabled = true;
+
+        try {
+            await actions.onAddInstructor(Number(select.value));
+        } finally {
+            submit.disabled = select.value === "";
+        }
+    });
 
     form.append(field, submit);
 
