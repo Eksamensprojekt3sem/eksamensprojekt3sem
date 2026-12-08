@@ -37,6 +37,11 @@ class TeamController {
         return ResponseEntity.ok(teamService.getMembersWithoutTeam());
     }
 
+    @GetMapping("/{id}/available-members")
+    ResponseEntity<List<TeamMemberResponse>> getAvailableMembers(@PathVariable Long id) {
+        return ResponseEntity.ok(teamService.getAvailableMembers(id));
+    }
+
     @GetMapping("/{id}/instructor-candidates")
     ResponseEntity<List<TeamMemberResponse>> getInstructorCandidates(@PathVariable Long id) {
         return ResponseEntity.ok(teamService.getInstructorCandidates(id));
