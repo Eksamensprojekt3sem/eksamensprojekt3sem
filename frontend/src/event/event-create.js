@@ -75,10 +75,15 @@ export function initEventCreateForm(form, eventAlert) {
             endsAt = data.date + "T" + data.endTime;
         }
 
+        let teamId = null;
+        if (data.teamId) {
+            teamId = Number(data.teamId);
+        }
+
         setLoading(true);
 
         try {
-            await createEvent(data.type, data.title, startsAt, endsAt, data.registrationMode);
+            await createEvent(data.type, teamId, data.title, startsAt, endsAt, data.registrationMode);
             router.navigate("/events");
         } catch (error) {
             setLoading(false);

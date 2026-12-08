@@ -12,6 +12,7 @@ export async function showMember(container, id){
         name.textContent = member.firstName + " " + member.lastName;
         belt.textContent = formatBelt(member.beltGrade);
         belt.classList.add(getBeltColor(member.beltGrade));
+        return member;
     } catch (error) {
         const message = document.createElement("p");
         message.className = "error";

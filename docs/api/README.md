@@ -305,7 +305,7 @@ Henter events, der starter i en bestemt måned, sorteret efter starttidspunkt. B
 | `year` | Ja | Årstal, fx `2026` |
 | `month` | Ja | Måned `1`–`12` |
 | `type` | Nej | Kun events af denne type: `TRAINING`, `GATHERING`, `TOURNAMENT`, `GRADING` |
-| `teamId` | Nej | Kun events for dette hold. Hold findes endnu ikke som funktion, så events har i dag `teamId: null` |
+| `teamId` | Nej | Kun events for dette hold. Events uden hold (`teamId: null`) gælder hele klubben |
 
 **Eksempel:** `GET /api/events?year=2026&month=12&type=GRADING`
 
@@ -351,7 +351,7 @@ Opretter et event.
 | Felt | Type | Krav |
 |------|------|------|
 | `type` | tekst | Påkrævet: `TRAINING`, `GATHERING`, `TOURNAMENT` eller `GRADING` |
-| `teamId` | tal | Valgfri. Frontenden sender `null` |
+| `teamId` | tal | Valgfri. `null` betyder hele klubben. Holdet skal findes, ellers `400` |
 | `title` | tekst | Påkrævet, ikke tom, højst 100 tegn |
 | `startsAt` | dato og tid | Påkrævet, fx `2026-12-19T18:00:00` |
 | `endsAt` | dato og tid | Valgfri. Hvis angivet, skal det ligge efter `startsAt` |
@@ -402,7 +402,7 @@ Eksempelendpoint fra projektets opsætning, som returnerer hilsner fra databasen
 ## Ikke endnu implementeret
 
 - **Tilmelding og afmelding til events.** `registrationMode` gemmes på eventet, men der er endnu ingen endpoints til at tilmelde sig.
-- **Rediger og slet event**, og **hold** (`teamId` bruges ikke endnu).
+- **Rediger og slet event**.
 - **Forælder tilknytter børn.** Aftalt med kunden, men ikke bygget.
 - **Gradueringshistorik, fremmøde og nyheder.**
 

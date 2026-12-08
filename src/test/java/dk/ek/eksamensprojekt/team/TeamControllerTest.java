@@ -152,6 +152,43 @@ class TeamControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void getAvailableMembers_asInstructor_returns200() throws Exception {
+        when(teamService.getAvailableMembers(1L)).thenReturn(List.of(new TeamMemberResponse(1L, "Hans", "Hansen", 12, BeltGrade.DAN_1)));
+
+        mockMvc.perform(get("/api/teams/1/available-members"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(1));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void getAvailableMembers_asAdmin_returns200() throws Exception {
+        when(teamService.getAvailableMembers(1L)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/teams/1/available-members"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    @WithMockUser(roles = "MEMBER")
+    void getAvailableMembers_asMember_returns403() throws Exception {
+        mockMvc.perform(get("/api/teams/1/available-members"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void getAvailableMembers_unknownTeam_returns404() throws Exception {
+        when(teamService.getAvailableMembers(99L)).thenThrow(new NotFoundException("Holdet findes ikke."));
+
+        mockMvc.perform(get("/api/teams/99/available-members"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     @WithMockUser(roles = "ADMIN")
     void getInstructorCandidates_asAdmin_returns200() throws Exception {
         when(teamService.getInstructorCandidates(1L)).thenReturn(List.of(new TeamMemberResponse(1L, "Hans", "Hansen", 12, BeltGrade.DAN_1)));

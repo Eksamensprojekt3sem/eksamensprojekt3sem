@@ -115,6 +115,20 @@ class TeamService implements TeamApi {
                 .toList();
     }
 
+    List<TeamMemberResponse> getAvailableMembers(Long teamId) {
+        requireTeam(teamId);
+
+        List<Long> memberIdsOnTeam = teamMembershipRepository.findByTeamId(teamId).stream()
+                .map(TeamMembership::getMemberId)
+                .toList();
+
+        return memberApi.getAllMembers().stream()
+                .filter(member -> !memberIdsOnTeam.contains(member.id()))
+                .map(TeamMemberResponse::from)
+                .sorted(BY_NAME)
+                .toList();
+    }
+
     List<TeamMemberResponse> getInstructorCandidates(Long teamId) {
         requireTeam(teamId);
 
