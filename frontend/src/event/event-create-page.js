@@ -1,5 +1,6 @@
 import {buildAlert} from "../auth/login-page.js";
 import {initEventCreateForm} from "./event-create.js";
+import {getTeams} from "../team/team-api.js";
 
 const MAIN_FIELDS = [
     {
@@ -9,10 +10,10 @@ const MAIN_FIELDS = [
         label: "Type",
         className: "event-type-select",
         options: [
-            { value: "TRAINING", text: "Træning" },
-            { value: "GATHERING", text: "Arrangement" },
-            { value: "TOURNAMENT", text: "Stævne" },
-            { value: "GRADING", text: "Graduering" },
+            {value: "TRAINING", text: "Træning"},
+            {value: "GATHERING", text: "Arrangement"},
+            {value: "TOURNAMENT", text: "Stævne"},
+            {value: "GRADING", text: "Graduering"},
         ],
     },
     {
@@ -20,19 +21,20 @@ const MAIN_FIELDS = [
         name: "teamId",
         id: "event-team",
         label: "Hold",
-        className: "event-team-select", disabled: true,
+        className: "event-team-select",
+        required: false,
         options: [
-            { value: "", text: "Kommer snart" }
+            {value: "", text: "Intet hold (hele klubben)"}
         ],
     },
-    { kind: "input", name: "title", id: "event-title", label: "Titel", type: "text", maxLength: 100 },
-    ];
+    {kind: "input", name: "title", id: "event-title", label: "Titel", type: "text", maxLength: 100},
+];
 
 const TIME_FIELDS = [
-    { kind: "input", name: "date", id: "event-date", label: "Dato", type: "date" },
-    { kind: "input", name: "startTime", id: "event-start-time", label: "Fra", type: "time"},
-    { kind: "input", name: "endTime", id: "event-end-time", label: "Til (valgfri)", type: "time", required: false},
-    ];
+    {kind: "input", name: "date", id: "event-date", label: "Dato", type: "date"},
+    {kind: "input", name: "startTime", id: "event-start-time", label: "Fra", type: "time"},
+    {kind: "input", name: "endTime", id: "event-end-time", label: "Til (valgfri)", type: "time", required: false},
+];
 
 const REGISTRATION_FIELD =
     {
@@ -41,11 +43,15 @@ const REGISTRATION_FIELD =
         id: "event-registration-mode",
         label: "Tilmeldingsform",
         options: [
-            { value: "PRE_REGISTERED", text: "Tilmeldt fra start", description: "Deltagerne tilmeldes automatisk"},
-            { value: "SELF_SIGNUP", text: "Selvtilmelding", description: "Medlemmer tilmelder sig selv"},
-            { value: "INSTRUCTOR_SELECTED", text: "Instruktøren udvælger", description: "Medlemmer ansøger, instruktøren vælger." },
+            {value: "PRE_REGISTERED", text: "Tilmeldt fra start", description: "Deltagerne tilmeldes automatisk"},
+            {value: "SELF_SIGNUP", text: "Selvtilmelding", description: "Medlemmer tilmelder sig selv"},
+            {
+                value: "INSTRUCTOR_SELECTED",
+                text: "Instruktøren udvælger",
+                description: "Medlemmer ansøger, instruktøren vælger."
+            },
 
-    ],
+        ],
     };
 
 function buildStar() {
@@ -177,6 +183,22 @@ function buildFooter() {
     return div;
 }
 
+async function loadTeamOptions(select) {
+    try {
+        const teams = await getTeams();
+        for (const team of teams) {
+            const option = document.createElement("option");
+            option.value = team.id;
+            option.text = team.name;
+            select.append(option);
+        }
+    } catch (error) {
+        const errorText = select.closest(".field").querySelector(".error-msg");
+        errorText.textContent = "Kunne ikke hente hold. Du kan stadig oprette et event for hele klubben.";
+        errorText.hidden = false;
+    }
+}
+
 export function EventCreatePage() {
     const section = document.createElement("section");
     section.className = "event-create";
@@ -227,6 +249,9 @@ export function EventCreatePage() {
     startInput.addEventListener("change", () => {
         endInput.min = startInput.value;
     });
+
+    const teamSelect = body.querySelector("#event-team");
+    loadTeamOptions(teamSelect);
 
     form.append(header, body, buildFooter());
     section.append(goBack, h1, form);
