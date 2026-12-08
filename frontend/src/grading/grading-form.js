@@ -126,6 +126,12 @@ function buildGradeAndDate(member) {
 
     const next = nextBelt(member.beltGrade);
 
+    const gradeInput = document.createElement("input");
+    gradeInput.type = "hidden";
+    gradeInput.name = "grade";
+    gradeInput.value = next;
+    formField.append(gradeInput);
+
     const nextBadge = document.createElement("span");
     nextBadge.className = "badge belt " + getBeltColor(next);
     nextBadge.textContent = formatBelt(next);

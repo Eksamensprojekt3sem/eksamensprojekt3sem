@@ -1,8 +1,8 @@
 import {showMember} from "./member-detail.js";
-import {getGradings} from "../grading/grading-api.js";
 import {renderGradingHistory} from "../grading/grading-history.js";
 import {getUser} from "../common/session.js";
 import {renderGradingForm} from "../grading/grading-form.js";
+import {createGrading, getGradings} from "../grading/grading-api.js";
 
 export function MemberPage({id}) {
     const element = document.createElement("section");
@@ -32,7 +32,6 @@ export function MemberPage({id}) {
     showMember(element, id).then(member => {
         if (member) {
             showGradings(right, member.id);
-            showGradings(element, member.id);
             showGradingButton(right, member);
         }
     });
@@ -58,27 +57,29 @@ async function showGradings(container, id) {
 
         container.append(message);
     }
+}
 
-    function showGradingButton(container, member) {
-        const user = member.querySelector(getUser());
+function showGradingButton(container, member) {
+    const user = getUser();
+    const canGrade = user.roles.includes("ROLE_ADMIN") || user.roles.includes("ROLE_INSTRUCTOR");
 
-        if (!user.role.includes("ROLE_ADMIN") || !user.includes("ROLE_INSTRUCTOR")) {
-            return;
-        }
+    if (!canGrade) {
+        return;
+    }
 
-        const button = document.createElement("button");
-        button.className = "btn btn--primary";
-        button.type = "button";
-        button.textContent = "Registrér graduering";
-        button.addEventListener("click");
-        button.hidden = true;
-        container.prepend(button);
+    const button = document.createElement("button");
+    button.className = "btn btn--primary";
+    button.type = "button";
+    button.textContent = "Registrér graduering";
 
+    button.addEventListener("click", () => {
         const form = renderGradingForm(member);
         container.prepend(form);
+        initGradingForm(form, member, container, button);
+        button.hidden = true;
+    });
 
-
-    }
+    container.prepend(button);
 }
 
 function createProfileCard() {
@@ -163,3 +164,57 @@ function createInfoRow(label, valueClass) {
 
     return row;
 }
+
+function initGradingForm(form, member, container, button) {
+    const formError = form.querySelector("#grading-form-error");
+
+    const cancelButton = form.querySelector(".btn--outline");
+    cancelButton.addEventListener("click", () => {
+        form.remove();
+        button.hidden = false;
+    });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideFormErrors(form);
+
+        const data = Object.fromEntries(new FormData(form));
+
+        try {
+            await createGrading(member.id, data);
+            if (data.result !== "FAILED") {
+                member.beltGrade = data.grade;
+            }
+            form.remove();
+            button.hidden = false;
+            container.querySelector(".grading-history").remove();
+            showGradings(container, member.id);
+        } catch (error) {
+            if (error.status === 400 && Object.keys(error.fieldErrors).length > 0) {
+                for (const [name, message] of Object.entries(error.fieldErrors)) {
+                    showFieldError(form, name, message);
+                }
+            } else {
+                formError.textContent = error.message;
+                formError.hidden = false;
+            }
+        }
+    });
+}
+
+function hideFormErrors(form) {
+    for (const error of form.querySelectorAll(".error-msg")) {
+        error.hidden = true;
+    }
+}
+
+function showFieldError(form, name, message) {
+    const input = form.querySelector(`[name="${name}"]`);
+    const error = input?.closest(".form-field, .fieldset")?.querySelector(".error-msg");
+    if (!error) {
+        return;
+    }
+    error.textContent = message;
+    error.hidden = false;
+}
+
