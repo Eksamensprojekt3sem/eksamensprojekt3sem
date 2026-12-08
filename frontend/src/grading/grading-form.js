@@ -1,6 +1,6 @@
 import {formatBelt, getBeltColor, nextBelt} from "../member/member-belt.js";
 
-function  buildField(labelText, id, name, tag, maxLength, required, placeholder) {
+function buildField(labelText, id, name, tag, maxLength, required, placeholder) {
     const field = document.createElement("div");
     field.className = "form-field";
 
@@ -23,7 +23,7 @@ function  buildField(labelText, id, name, tag, maxLength, required, placeholder)
 
     const error = document.createElement("div");
     error.className = "error-msg";
-    error.hidden =true;
+    error.hidden = true;
     field.append(label, input, error);
 
     return field;
@@ -53,6 +53,9 @@ export function renderGradingForm(member) {
     const body = document.createElement("div");
     body.className = "card__body stack";
     body.append(buildMemberRow(member));
+    body.append(buildGradeAndDate(member));
+    body.append(buildResultOptions(member));
+    body.append(buildComment());
 
     const footer = document.createElement("div");
     footer.className = "card__footer";
@@ -119,6 +122,96 @@ function buildGradeAndDate(member) {
     const nextBadge = document.createElement("span");
     nextBadge.className = "badge belt " + getBeltColor(next);
     nextBadge.textContent = formatBelt(next);
+    input.append(nextBadge, " Medlemmets næste grad");
 
-    input.append(nextBadge, " Medlemmets")
+    const hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = "Sættes automatisk.";
+    formField.append(label, input, hint);
+
+    const dateField = buildField("Dato", "grading-date", "gradedOn", "input", 10, true, "");
+
+    const dateInput = dateField.querySelector("input");
+    dateInput.type = "date";
+    dateInput.max = new Date().toISOString().slice(0, 10);
+
+    const hintTwo = document.createElement("div");
+    hintTwo.className = "hint";
+    hintTwo.textContent = "Højst i dag.";
+    dateField.append(hintTwo);
+    formGrid.append(formField, dateField);
+
+    return formGrid;
+}
+
+function buildResultOptions(member) {
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = "fieldset";
+
+    const legend = document.createElement("legend");
+    legend.className = "legend";
+    legend.append("Resultat ", buildStar());
+    fieldset.append(legend);
+
+    const next = formatBelt(nextBelt(member.beltGrade));
+    fieldset.append(buildOption("PASSED", "Bestået", "Medlemmet rykker op til " + next + "."));
+    fieldset.append(buildOption("PASSED_KALI", "Bestået med Kali-grad", "Rykker op til " + next + ". Kan gives flere gange i træk."));
+    fieldset.append(buildOption("FAILED", "Ikke bestået", "Medlemmet bliver på nuværende grad."));
+
+    const error = document.createElement("div");
+    error.className = "error-msg";
+    error.hidden = true;
+    fieldset.append(error);
+
+    return fieldset;
+
+
+}
+
+function buildOption(value, title, text) {
+    const label = document.createElement("label");
+    label.className = "check option";
+
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "result";
+    input.value = value;
+    input.required = true;
+
+    const span = document.createElement("span");
+    span.className = "option__text";
+
+    const strong = document.createElement("strong");
+    strong.textContent = title;
+
+    const hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = text;
+
+    span.append(strong, hint);
+    label.append(input, span);
+
+    return label;
+}
+
+function buildComment() {
+    const field = buildField("Kommentar", "grading-comment", "comment", "textarea", 1000, false, "fx hvilke teknikker der ikke sad skarpt");
+
+    const textArea = field.querySelector("textarea");
+
+    const hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = "Valgfri.";
+
+    const count = document.createElement("div");
+    count.className = "hint";
+    count.textContent = "0 / 1000";
+
+    textArea.addEventListener("input", () => {
+        count.textContent = textArea.value.length + " / 1000";
+    });
+
+    field.append(hint, count);
+
+    return field;
 }
