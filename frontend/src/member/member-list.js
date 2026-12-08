@@ -1,8 +1,9 @@
 import {router} from "../common/router.js";
 import {fetchMembers} from "./member-api.js";
 import {formatBelt, getBeltColor} from "./member-belt.js";
+import {fetchTeamNamesByMember, formatTeams} from "./member-teams.js";
 
-export function renderMemberList(container, members) {
+export function renderMemberList(container, members, teamNames) {
     container.replaceChildren();
 
     if (members.length === 0) {
@@ -66,8 +67,7 @@ export function renderMemberList(container, members) {
 
         const teamCell = document.createElement("td");
         teamCell.dataset.label = "Hold";
-        teamCell.className = "text-muted";
-        teamCell.textContent = "Kommer snart";
+        teamCell.textContent = formatTeams(teamNames.get(member.id));
 
         row.append(nameCell, beltCell, teamCell);
         tbody.append(row);
@@ -81,7 +81,8 @@ export function renderMemberList(container, members) {
 export async function showMembers(container) {
     try {
         const members = await fetchMembers();
-        renderMemberList(container, members);
+        const teamNames = await fetchTeamNamesByMember();
+        renderMemberList(container, members, teamNames);
     } catch (error) {
         if (error.status === 401) {
             return;
