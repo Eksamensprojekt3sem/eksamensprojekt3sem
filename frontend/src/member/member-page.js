@@ -1,4 +1,6 @@
 import {showMember} from "./member-detail.js";
+import {getGradings} from "../grading/grading-api.js";
+import {renderGradingHistory} from "../grading/grading-history.js";
 
 export function MemberPage({id}) {
     const element = document.createElement("section");
@@ -30,6 +32,31 @@ export function MemberPage({id}) {
     body.append(h1, label, belt);
     card.append(body);
     element.append(a, card);
-    showMember(element, id);
+    showMember(element, id).then(member => {
+        if (member) {
+            showGradings(element, member.id);
+        }
+    });
+
     return element;
+}
+
+async function showGradings(container, id) {
+
+    try {
+        const response = await getGradings(id);
+
+        const gradingHistory = renderGradingHistory(response);
+
+        container.append(gradingHistory);
+    } catch (error) {
+        if (error.status === 401) {
+            return
+        }
+        const message = document.createElement("p");
+        message.className = "error-msg";
+        message.textContent = error.message;
+
+        container.append(message);
+    }
 }
