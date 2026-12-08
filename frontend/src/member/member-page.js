@@ -1,6 +1,7 @@
 import {showMember} from "./member-detail.js";
-import {getGradings} from "../grading/grading-api.js";
 import {renderGradingHistory} from "../grading/grading-history.js";
+import {getUser} from "../common/session.js";
+import {getGradings} from "../grading/grading-api.js";
 
 export function MemberPage({id}) {
     const element = document.createElement("section");
@@ -30,6 +31,7 @@ export function MemberPage({id}) {
     showMember(element, id).then(member => {
         if (member) {
             showGradings(right, member.id);
+            showGradingButton(right, member);
         }
     });
 
@@ -54,6 +56,23 @@ async function showGradings(container, id) {
 
         container.append(message);
     }
+}
+
+function showGradingButton(container, member) {
+    const user = getUser();
+    const canGrade = user.roles.includes("ROLE_ADMIN") || user.roles.includes("ROLE_INSTRUCTOR");
+
+    if (!canGrade) {
+        return;
+    }
+
+    const link = document.createElement("a");
+    link.className = "btn btn--primary";
+    link.href = "/members/" + member.id + "/gradings/new";
+    link.textContent = "Registrér graduering";
+    link.setAttribute("data-navigo", "");
+
+    container.prepend(link);
 }
 
 function createProfileCard() {
@@ -138,3 +157,6 @@ function createInfoRow(label, valueClass) {
 
     return row;
 }
+
+
+

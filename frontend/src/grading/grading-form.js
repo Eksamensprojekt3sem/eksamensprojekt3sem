@@ -52,6 +52,13 @@ export function renderGradingForm(member) {
 
     const body = document.createElement("div");
     body.className = "card__body stack";
+
+    const error = document.createElement("div");
+    error.className = "error-msg";
+    error.id = "grading-form-error";
+    error.hidden = true;
+    body.append(error);
+
     body.append(buildMemberRow(member));
     body.append(buildGradeAndDate(member));
     body.append(buildResultOptions(member));
@@ -77,7 +84,7 @@ export function renderGradingForm(member) {
 
 function buildMemberRow(member) {
     const div = document.createElement("div");
-    div.className = "member";
+    div.className = "member grading-form__member";
 
     const avatar = document.createElement("span");
     avatar.className = "avatar";
@@ -105,7 +112,7 @@ function buildMemberRow(member) {
 
 function buildGradeAndDate(member) {
     const formGrid = document.createElement("div");
-    formGrid.className = "form-grid";
+    formGrid.className = "form-grid form-grid--2";
 
     const formField = document.createElement("div");
     formField.className = "form-field";
@@ -115,9 +122,15 @@ function buildGradeAndDate(member) {
     label.textContent = "Graduerer til";
 
     const input = document.createElement("div");
-    input.className = "input";
+    input.className = "input grading-form__locked";
 
     const next = nextBelt(member.beltGrade);
+
+    const gradeInput = document.createElement("input");
+    gradeInput.type = "hidden";
+    gradeInput.name = "grade";
+    gradeInput.value = next;
+    formField.append(gradeInput);
 
     const nextBadge = document.createElement("span");
     nextBadge.className = "badge belt " + getBeltColor(next);
@@ -211,7 +224,11 @@ function buildComment() {
         count.textContent = textArea.value.length + " / 1000";
     });
 
-    field.append(hint, count);
+    const footer = document.createElement("div");
+    footer.className = "flex justify-between";
+    footer.append(hint, count);
+
+    field.append(footer);
 
     return field;
 }

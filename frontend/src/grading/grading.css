@@ -86,3 +86,17 @@
         padding: var(--sp-4);
     }
 }
+
+.grading-page {
+    max-width: 720px;
+}
+
+.grading-form__member {
+    padding-bottom: var(--sp-4);
+    border-bottom: 1px solid var(--hk-line);
+}
+
+.grading-form__locked {
+    background: #ece8e3;
+    color: var(--hk-muted);
+}
