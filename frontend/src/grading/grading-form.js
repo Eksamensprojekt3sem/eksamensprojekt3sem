@@ -52,6 +52,13 @@ export function renderGradingForm(member) {
 
     const body = document.createElement("div");
     body.className = "card__body stack";
+
+    const error = document.createElement("div");
+    error.className = "error-msg";
+    error.id = "grading-form-error";
+    error.hidden = true;
+    body.append(error);
+
     body.append(buildMemberRow(member));
     body.append(buildGradeAndDate(member));
     body.append(buildResultOptions(member));

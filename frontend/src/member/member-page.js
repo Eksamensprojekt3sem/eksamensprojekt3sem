@@ -1,6 +1,8 @@
 import {showMember} from "./member-detail.js";
 import {getGradings} from "../grading/grading-api.js";
 import {renderGradingHistory} from "../grading/grading-history.js";
+import {getUser} from "../common/session.js";
+import {renderGradingForm} from "../grading/grading-form.js";
 
 export function MemberPage({id}) {
     const element = document.createElement("section");
@@ -35,6 +37,7 @@ export function MemberPage({id}) {
     showMember(element, id).then(member => {
         if (member) {
             showGradings(element, member.id);
+            showGradingButton(right, member);
         }
     });
 
@@ -58,5 +61,26 @@ async function showGradings(container, id) {
         message.textContent = error.message;
 
         container.append(message);
+    }
+
+    function showGradingButton(container, member) {
+        const user = member.querySelector(getUser());
+
+        if (!user.role.includes("ROLE_ADMIN") || !user.includes("ROLE_INSTRUCTOR")) {
+            return;
+        }
+
+        const button = document.createElement("button");
+        button.className = "btn btn--primary";
+        button.type = "button";
+        button.textContent = "Registrér graduering";
+        button.addEventListener("click");
+        button.hidden = true;
+        container.prepend(button);
+
+        const form = renderGradingForm(member);
+        container.prepend(form);
+
+
     }
 }
