@@ -6,36 +6,32 @@ import {renderGradingForm} from "../grading/grading-form.js";
 
 export function MemberPage({id}) {
     const element = document.createElement("section");
-    element.className = "member-detail";
+    element.className = "member-detail stack stack--lg";
 
     const a = document.createElement("a");
     a.href = "/members";
     a.className = "btn btn--ghost back-link";
     a.textContent = "← Tilbage til medlemmer";
-    a.setAttribute("data-navigo", "")
+    a.setAttribute("data-navigo", "");
 
-    const card = document.createElement("div");
-    card.className = "card";
+    const nav = document.createElement("div");
+    nav.append(a);
 
-    const body = document.createElement("div");
-    body.className = "card__body stack stack--sm";
+    const layout = document.createElement("div");
+    layout.className = "grid grid--2";
 
-    const h1 = document.createElement("h1");
-    h1.textContent = "Medlem";
+    const left = document.createElement("div");
+    left.className = "stack stack--lg";
+    left.append(createProfileCard(), createDetailsCard());
 
-    const label = document.createElement("p");
-    label.className = "text-muted text-sm";
-    label.textContent = "Nuværende bæltegrad";
+    const right = document.createElement("div");
 
-    const belt = document.createElement("span");
-    belt.className = "badge belt belt--lg member-belt";
-    belt.textContent = "-";
+    layout.append(left, right);
+    element.append(nav, layout);
 
-    body.append(h1, label, belt);
-    card.append(body);
-    element.append(a, card);
     showMember(element, id).then(member => {
         if (member) {
+            showGradings(right, member.id);
             showGradings(element, member.id);
             showGradingButton(right, member);
         }
@@ -83,4 +79,87 @@ async function showGradings(container, id) {
 
 
     }
+}
+
+function createProfileCard() {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const body = document.createElement("div");
+    body.className = "card__body stack";
+
+    const member = document.createElement("div");
+    member.className = "member";
+
+    const avatar = document.createElement("span");
+    avatar.className = "avatar avatar--lg avatar--ink member-avatar";
+
+    const text = document.createElement("div");
+
+    const h1 = document.createElement("h1");
+    h1.textContent = "";
+
+    const teams = document.createElement("p");
+    teams.className = "card__meta member-teams";
+
+    text.append(h1, teams);
+    member.append(avatar, text);
+
+    const title = document.createElement("h2");
+    title.className = "card__title";
+    title.textContent = "Nuværende bæltegrad";
+
+    const belt = document.createElement("span");
+    belt.className = "badge belt belt--lg member-belt";
+    belt.textContent = "-";
+
+    body.append(member, title, belt);
+    card.append(body);
+
+    return card;
+}
+
+function createDetailsCard() {
+    const card = document.createElement("section");
+    card.className = "card";
+
+    const header = document.createElement("div");
+    header.className = "card__header";
+
+    const title = document.createElement("h2");
+    title.className = "card__title";
+    title.textContent = "Oplysninger";
+
+    header.append(title);
+
+    const body = document.createElement("div");
+    body.className = "card__body";
+
+    const list = document.createElement("dl");
+    list.className = "meta-list";
+
+    list.append(
+        createInfoRow("Alder", "member-age"),
+        createInfoRow("Hold", "member-teams")
+    );
+
+    body.append(list);
+    card.append(header, body);
+
+    return card;
+}
+
+function createInfoRow(label, valueClass) {
+    const row = document.createElement("div");
+
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+
+    const dd = document.createElement("dd");
+    dd.className = valueClass;
+    dd.textContent = "-";
+
+    row.append(dt, dd);
+
+    return row;
 }

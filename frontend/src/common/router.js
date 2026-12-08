@@ -36,6 +36,42 @@ function renderNav() {
     }
 }
 
+const roleNames = {
+    ROLE_ADMIN: "Administrator",
+    ROLE_INSTRUCTOR: "Instruktør",
+    ROLE_MEMBER: "Medlem",
+    ROLE_PARENT: "Forælder"
+};
+
+// Viser rolle og e-mail på den bruger, der er logget ind, ved siden af Log ud-knappen
+function renderCurrentUser() {
+    const container = document.querySelector("#current-user");
+    container.replaceChildren();
+
+    const user = getUser();
+
+    if (!user) {
+        return;
+    }
+
+    const avatar = document.createElement("span");
+    avatar.className = "avatar";
+    avatar.textContent = user.username.slice(0, 2).toUpperCase();
+
+    const role = document.createElement("span");
+    role.className = "sidebar__role";
+    role.textContent = user.roles.map(key => roleNames[key] ?? key).join(", ");
+
+    const name = document.createElement("span");
+    name.className = "sidebar__name";
+    name.textContent = user.username;
+
+    const text = document.createElement("span");
+    text.append(role, name);
+
+    container.append(avatar, text);
+}
+
 // Giver det menupunkt, der svarer til den aktuelle side, klassen is-active
 function markActiveLink() {
     const links = document.querySelectorAll(".nav__link");
@@ -67,6 +103,7 @@ async function render(pageComponent, data) {
 
     // Menuen bygges, før routeren starter, så linkene er med, når siden vises første gang
     renderNav();
+    renderCurrentUser();
 
     app.replaceChildren(el); // erstat det gamle indhold med den nye side
 

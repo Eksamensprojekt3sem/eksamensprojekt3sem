@@ -1,5 +1,6 @@
 import {fetchMembers} from "./member-api.js";
 import {renderMemberList} from "./member-list.js";
+import {fetchTeamNamesByMember} from "./member-teams.js";
 
 const DEBOUNCE_MS = 300;
 
@@ -16,15 +17,16 @@ export function initMemberSearch(input, container) {
         timeoutId = setTimeout(async () => {
             try {
                 const members = await fetchMembers(name);
+                const teamNames = await fetchTeamNamesByMember();
 
                 if (searchId !== latestSearch) {
                     return;
                 }
 
-                renderMemberList(container, members);
+                renderMemberList(container, members, teamNames);
 
             } catch (error) {
-                if (searchId !== latestSearch || error.status == 401) {
+                if (searchId !== latestSearch || error.status === 401) {
                     return;
                 }
 
