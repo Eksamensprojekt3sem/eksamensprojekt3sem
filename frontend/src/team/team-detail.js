@@ -1,7 +1,8 @@
 import {formatBelt, getBeltColor} from "../member/member-belt.js";
 import {createIcon} from "../common/router.js";
 
-export function renderTeamDetail(team, unassigned, candidates, isAdmin) {
+// actions: { onAdd(member), onRemove(member), search, onSearch(text) }
+export function renderTeamDetail(team, available, candidates, isAdmin, actions) {
     const page = document.createElement("div");
 
     const layout = document.createElement("div");
@@ -13,7 +14,7 @@ export function renderTeamDetail(team, unassigned, candidates, isAdmin) {
         href: "/members/" + member.id,
         sub: member.age + " år",
         badge: createBeltBadge(member.beltGrade),
-        button: createButton("Fjern", "btn btn--danger btn--sm")
+        button: createActionButton("Fjern", "btn btn--danger btn--sm", () => actions.onRemove(member))
     }));
 
     const instructorRows = team.instructors.map(instructor => createRow({
@@ -23,17 +24,9 @@ export function renderTeamDetail(team, unassigned, candidates, isAdmin) {
         button: isAdmin ? createButton("Fjern", "btn btn--danger btn--sm") : null
     }));
 
-    const unassignedRows = unassigned.map(member => createRow({
-        initials: member.firstName.charAt(0) + member.lastName.charAt(0),
-        name: member.firstName + " " + member.lastName,
-        href: "/members/" + member.id,
-        sub: member.age + " år",
-        button: createButton("Tilføj", "btn btn--outline btn--sm")
-    }));
-
     const membersCard = createCard("Medlemmer på holdet", team.students.length, memberRows, "Ingen medlemmer på holdet");
     const instructorsCard = createCard("Instruktører", team.instructors.length, instructorRows, "Ingen instruktører på holdet");
-    const unassignedCard = createCard("Medlemmer uden hold", unassigned.length, unassignedRows, "Alle medlemmer er på et hold");
+    const availableCard = createAvailableCard(available, actions);
 
     if (isAdmin) {
         instructorsCard.append(createInstructorForm(candidates));
@@ -41,7 +34,7 @@ export function renderTeamDetail(team, unassigned, candidates, isAdmin) {
 
     const rightColumn = document.createElement("div");
     rightColumn.className = "stack";
-    rightColumn.append(instructorsCard, unassignedCard);
+    rightColumn.append(instructorsCard, availableCard);
 
     layout.append(membersCard, rightColumn);
     page.append(createPageTop(team), layout);
@@ -76,10 +69,7 @@ function createPageTop(team) {
     return top;
 }
 
-function createCard(title, count, rows, emptyText) {
-    const card = document.createElement("section");
-    card.className = "card card--flush";
-
+function createCardHeader(title, count) {
     const cardHeader = document.createElement("div");
     cardHeader.className = "card__header";
 
@@ -92,21 +82,94 @@ function createCard(title, count, rows, emptyText) {
     countBadge.textContent = count;
 
     cardHeader.append(heading, countBadge);
-    card.append(cardHeader);
 
+    return cardHeader;
+}
+
+// Kortet "Tilføj medlem": alle medlemmer, der ikke er på holdet, med et søgefelt der filtrerer listen
+function createAvailableCard(available, actions) {
+    const card = document.createElement("section");
+    card.className = "card card--flush";
+
+    const searchSection = document.createElement("div");
+    searchSection.className = "card__section";
+
+    const formField = document.createElement("div");
+    formField.className = "form-field";
+
+    const label = document.createElement("label");
+    label.className = "label";
+    label.htmlFor = "team-member-search-input";
+    label.textContent = "Søg efter navn";
+
+    const input = document.createElement("input");
+    input.className = "input";
+    input.type = "search";
+    input.id = "team-member-search-input";
+    input.placeholder = "Søg efter navn";
+    input.value = actions.search;
+
+    formField.append(label, input);
+    searchSection.append(formField);
+
+    const listArea = document.createElement("div");
+
+    function showList() {
+        const query = input.value.trim().toLowerCase();
+
+        const matches = available.filter(member =>
+            (member.firstName + " " + member.lastName).toLowerCase().includes(query));
+
+        const rows = matches.map(member => createRow({
+            initials: member.firstName.charAt(0) + member.lastName.charAt(0),
+            name: member.firstName + " " + member.lastName,
+            href: "/members/" + member.id,
+            sub: member.age + " år",
+            button: createActionButton("Tilføj", "btn btn--outline btn--sm", () => actions.onAdd(member))
+        }));
+
+        const emptyText = available.length === 0
+            ? "Alle medlemmer er allerede på holdet"
+            : "Ingen medlemmer matcher søgningen";
+
+        listArea.replaceChildren(...createListContent(rows, emptyText));
+    }
+
+    input.addEventListener("input", () => {
+        actions.onSearch(input.value);
+        showList();
+    });
+
+    showList();
+
+    // Overskriften står øverst, derefter søgefeltet og listen
+    card.append(createCardHeader("Tilføj medlem", available.length), searchSection, listArea);
+
+    return card;
+}
+
+function createCard(title, count, rows, emptyText) {
+    const card = document.createElement("section");
+    card.className = "card card--flush";
+
+    card.append(createCardHeader(title, count), ...createListContent(rows, emptyText));
+
+    return card;
+}
+
+// Selve listen, eller en tekst hvis der ingen rækker er
+function createListContent(rows, emptyText) {
     if (rows.length === 0) {
         const emptyMessage = document.createElement("p");
         emptyMessage.className = "empty";
         emptyMessage.textContent = emptyText;
-        card.append(emptyMessage);
-    } else {
-        const list = document.createElement("ul");
-        list.className = "list";
-        list.append(...rows);
-        card.append(list);
+        return [emptyMessage];
     }
 
-    return card;
+    const list = document.createElement("ul");
+    list.className = "list";
+    list.append(...rows);
+    return [list];
 }
 
 function createRow({initials, name, href, sub, badge, button}) {
@@ -163,6 +226,24 @@ function createButton(text, className) {
     button.type = "button";
     button.className = className;
     button.textContent = text;
+    return button;
+}
+
+// Knap der er deaktiveret, mens kaldet kører. Ved succes bygges siden om, så knappen forsvinder.
+// Fejl vises af siden (.error-msg), så knappen skal bare aktiveres igen.
+function createActionButton(text, className, action) {
+    const button = createButton(text, className);
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+
+        try {
+            await action();
+        } finally {
+            button.disabled = false;
+        }
+    });
+
     return button;
 }
 

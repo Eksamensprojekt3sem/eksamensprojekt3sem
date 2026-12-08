@@ -8,8 +8,8 @@ export function getTeam(id) {
     return getJSON(`/api/teams/${id}`);
 }
 
-export function getUnassignedMembers() {
-    return getJSON("/api/teams/unassigned-members");
+export function getAvailableMembers(id) {
+    return getJSON(`/api/teams/${id}/available-members`);
 }
 
 export function getInstructorCandidates(id) {
@@ -18,4 +18,12 @@ export function getInstructorCandidates(id) {
 
 export function createTeam(data) {
     return sendJSON("POST", "/api/teams", data);
+}
+
+export function addTeamMember(teamId, memberId) {
+    return sendJSON("POST", "/api/teams/" + teamId + "/members", {memberId});
+}
+
+export function removeTeamMember(teamId, memberId) {
+    return sendJSON("DELETE", "/api/teams/" + teamId + "/members/" + memberId);
 }
