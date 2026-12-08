@@ -75,3 +75,4 @@ function buildStar() {
 
     return star;
 }
+
