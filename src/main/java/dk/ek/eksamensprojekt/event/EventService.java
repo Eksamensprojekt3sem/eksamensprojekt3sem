@@ -26,7 +26,8 @@ class EventService {
         }
 
         Event event = Event.create(request.type(), request.teamId(), request.title(),
-                request.startsAt(), request.endsAt(), request.registrationMode());
+                request.startsAt(), request.endsAt(), request.registrationMode(),
+                null, null);
         Event saved = repository.save(event);
         return EventResponse.from(saved);
     }
