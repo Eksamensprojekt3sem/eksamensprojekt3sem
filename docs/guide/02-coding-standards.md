@@ -100,9 +100,9 @@ src/main/java/dk/ek/eksamensprojekt/
 └── grading/
     └── ...
 
-src/main/resources/static/    (frontend: én HTML-side + JS og CSS)
+frontend/src/    (frontend: én HTML-side + JS og CSS, serveres af nginx)
 ├── index.html                       (den eneste HTML-side, indeholder <main id="app">)
-├── main.js                          (starter appen og routeren)
+├── common/router.js                 (starter appen og routeren, se nedenfor)
 ├── common/                          (delt: api.js, router.js, base.css med .btn, .form-field, .alert)
 └── member/
     ├── member-api.js                (alle fetch-kald til /api/members)
@@ -116,7 +116,7 @@ src/main/resources/static/    (frontend: én HTML-side + JS og CSS)
 **Ikke sådan** (package by layer): `controllers/`, `services/`, `repositories/`, `entities/` for hele systemet.
 
 **Regler:**
-- Ét modul = én mappe med **alt** der hører til featuren – også frontend-filerne (JS og CSS) har en `member`-mappe under `static/`.
+- Ét modul = én mappe med **alt** der hører til featuren – også frontend-filerne (JS og CSS) har en `member`-mappe under `frontend/src/`.
 - Ingen undermapper som `dto/` i modulet. Request-/response-records ligger sammen med resten, så de kan være package-private.
 - Tests spejler strukturen: `src/test/java/.../member/MemberServiceTest.java`.
 
@@ -158,8 +158,8 @@ Andre handlinger får et **tydeligt verbum** på samme måde: `ActivateMemberReq
 | Hvad | Konvention | Eksempel |
 |------|------------|----------|
 | Filnavne (html, css, js) | `kebab-case`, små bogstaver | `member-list.js`, `member.css` |
-| Views (JS-moduler) | `static/<feature>/<feature>-<handling>.js` | `member/member-create.js` |
-| API-kald | `static/<feature>/<feature>-api.js`, én funktion pr. endpoint | `member/member-api.js` → `getMembers()` |
+| Views (JS-moduler) | `frontend/src/<feature>/<feature>-<handling>.js` | `member/member-create.js` |
+| API-kald | `frontend/src/<feature>/<feature>-api.js`, én funktion pr. endpoint | `member/member-api.js` → `getMembers()` |
 | CSS-klasser | `kebab-case`, **feature først**, derefter hvad det er | `.member-card`, `.member-card__title` |
 | CSS-modifier (tilstand/variant) | `--` efter navnet | `.member-card--inactive`, `.btn--primary` |
 | Delte klasser | uden feature-præfiks | `.btn`, `.form-field`, `.alert` |
@@ -169,7 +169,7 @@ Andre handlinger får et **tydeligt verbum** på samme måde: `ActivateMemberReq
 | JS-konstanter | `UPPER_SNAKE_CASE` | `API_BASE_URL` |
 
 **Regler:**
-- **Én HTML-side:** `static/index.html` med `<main id="app">`. Hver view er et JS-modul, der tegner ind i `#app`. Vi routes med hash (`#/members/12`), så serveren ikke skal videresende URL'er.
+- **Én HTML-side:** `frontend/src/index.html` med `<main id="app">`. Hver view er et JS-modul, der tegner ind i `#app`. Vi routes med [Navigo](https://github.com/krasimir/navigo) på almindelige stier (`/members/12`). Sider registreres i `common/pages.js`, og nginx sender ukendte stier tilbage til `index.html`.
 - **Al kommunikation med serveren går via `fetch` i `<feature>-api.js`** (med delt hjælp i `common/api.js`), JSON ind og ud. Views kalder aldrig `fetch` direkte.
 - **Fejl fra API'et** (`ProblemDetail`: `detail` og `errors` pr. felt, se afsnit 8) vises som dansk tekst ved det rigtige felt.
 - **Brugerdata sættes med `textContent`, aldrig med `innerHTML`** (ellers risikerer vi XSS).

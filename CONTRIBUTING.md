@@ -76,11 +76,11 @@ Create issues **on GitHub**: *Issues → New issue → choose a template*. Put `
 - **Thin controllers** returning `ResponseEntity`, logic in services, request/response records in and out (never entities)
 - Entities are created and changed through `create(...)` / `update...(...)` and validate themselves
 - Errors are thrown as `NotFoundException`, `ConflictException` or `InvalidInputException` and handled in one `ApiExceptionHandler`
-- **Frontend:** a single-page app in `src/main/resources/static/` (one `index.html`, JS modules per feature). All API calls go through `<feature>-api.js`, and user data is set with `textContent`, never `innerHTML`
+- **Frontend:** a single-page app in `frontend/src/` (one `index.html`, JS modules per feature). All API calls go through `<feature>-api.js`, and user data is set with `textContent`, never `innerHTML`
 - No secrets in Git
 
 Full version: [`docs/guide/02-coding-standards.md`](docs/guide/02-coding-standards.md)
 
 ## Sprint baselines
 
-At the end of each sprint: `git tag -a sprint-<n> -m "Sprint <n> baseline"` and `git push origin sprint-<n>`.
+At the end of each sprint: `git tag -a sprint-<n> -m "Sprint <n> baseline"` and `git push origin sprint-<n>`. To also publish Docker images, tag the same commit `v0.<n>.0` (sprint 2 is `v0.2.0`) and push it.

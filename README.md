@@ -4,7 +4,7 @@ Et nyt medlemssystem til en karateklub, som skal erstatte Holdsport. Klubben har
 
 Kunden er klubben, repræsenteret ved næstformanden. Se referatet fra det første møde i [`docs/process/møder/kundemøde-20-11-2026.md`](docs/process/møder/kundemøde-20-11-2026.md).
 
-## Status efter sprint 1
+## Status efter sprint 2
 
 | Funktion | Status |
 |----------|--------|
@@ -15,7 +15,12 @@ Kunden er klubben, repræsenteret ved næstformanden. Se referatet fra det førs
 | Medlemsside og "Min profil" med bæltegrad | Færdig |
 | Kalender med events pr. måned, filtrering på type | Færdig |
 | Oprette events (instruktør og admin) | Færdig |
-| Tilmelding til events, gradueringshistorik, fremmøde, nyheder | Ikke startet |
+| Hold: liste, opret (admin), holdside med elever og instruktører, tilføj og fjern medlemmer | Færdig |
+| Hold vises på medlemslisten og medlemssiden, og et event kan knyttes til et hold | Færdig |
+| Gradueringshistorik på medlemssiden | Færdig |
+| Registrere graduering (backend, opdaterer bæltegrad ved bestået) | Færdig |
+| Registrere graduering (formular på medlemssiden, instruktør og admin) | Færdig |
+| Tilmelding til events, fremmøde, nyheder | Ikke startet |
 
 ## Teknologi
 
@@ -25,7 +30,7 @@ Kunden er klubben, repræsenteret ved næstformanden. Se referatet fra det førs
 - **Reverse proxy:** Caddy samler frontend og backend på ét sted (`/api/*` går til backend, resten til frontend)
 - **Build og CI/CD:** Maven wrapper, GitHub Actions (test og Docker-build på pull requests, udgivelse af Docker-images til GitHub Container Registry ved versions-tags)
 
-Backenden er en **modulær monolit, pakket efter feature**: `account`, `member`, `registration`, `event`, `hello` og `common`. Moduler bruger kun hinanden gennem deres offentlige `<Feature>Api`-interface. Se [`docs/guide/02-coding-standards.md`](docs/guide/02-coding-standards.md).
+Backenden er en **modulær monolit, pakket efter feature**: `account`, `member`, `registration`, `event`, `team`, `grading`, `security`, `hello` og `common`. Moduler bruger kun hinanden gennem deres offentlige `<Feature>Api`-interface. Se [`docs/guide/02-coding-standards.md`](docs/guide/02-coding-standards.md).
 
 ## Kom i gang
 
@@ -72,7 +77,7 @@ Ved første opstart oprettes disse konti. Adgangskoderne er dem, du selv satte i
 | `member1@example.dk`, `member2@example.dk` | MEMBER | `SEED_MEMBER_PASSWORD` |
 | `parent1@example.dk`, `parent2@example.dk` | PARENT | `SEED_MEMBER_PASSWORD` |
 
-Der oprettes også ti testmedlemmer, bl.a. børn knyttet til de to forældrekonti.
+Der oprettes også ti testmedlemmer, bl.a. børn knyttet til de to forældrekonti, samt fire hold, events omkring den aktuelle måned og et par gradueringer.
 
 ### Kør tests
 
@@ -117,6 +122,8 @@ Alle endpoints, hvad de gør, og hvem der har adgang, er beskrevet i [`docs/api/
 │   ├── member/         Medlemmer og bæltegrader
 │   ├── registration/   Opret konto (samler account og member)
 │   ├── event/          Events og kalender
+│   ├── team/           Hold, elever og instruktører
+│   ├── grading/        Gradueringer og gradueringshistorik
 │   ├── security/       Spring Security: hvem må hvad
 │   ├── common/         Fælles fejlhåndtering og exceptions
 │   └── hello/          Eksempelfeature fra opsætningen
@@ -149,8 +156,8 @@ De to images ligger som **packages** på GitHub (under *Packages* på repoet):
 Hvert image får to tags: versionen (fra git-tagget, uden `v`) og et kort commit-id.
 
 ```bash
-git tag -a v0.1.0 -m "Sprint 1"
-git push origin v0.1.0
+git tag -a v0.2.0 -m "Sprint 2"
+git push origin v0.2.0
 ```
 
 ### Kan man hente koden fra packages?
@@ -160,7 +167,7 @@ Kun delvist. Packages er byggede images, ikke repoet:
 - **Backend-imaget** indeholder kun den kompilerede `app.jar`, ikke kildekoden.
 - **Frontend-imaget** indeholder filerne fra `frontend/src`. Der er intet build-trin, så JavaScript og CSS ligger som skrevet, men det er ikke hele projektet.
 
-Hele kildekoden for et tag hentes som **"Source code (zip)"** eller **"Source code (tar.gz)"**, som GitHub selv laver for hvert tag. Find dem under **Tags** på repoet, eller under **Releases**, hvis vi opretter en release ud fra tagget (`gh release create v0.1.0 --title "Sprint 1" --notes "Sprint 1 baseline"`).
+Hele kildekoden for et tag hentes som **"Source code (zip)"** eller **"Source code (tar.gz)"**, som GitHub selv laver for hvert tag. Find dem under **Tags** på repoet, eller under **Releases**, hvis vi opretter en release ud fra tagget (`gh release create v0.2.0 --title "Sprint 2" --notes "Sprint 2 baseline"`).
 
 ### Sprint-baselines
 
