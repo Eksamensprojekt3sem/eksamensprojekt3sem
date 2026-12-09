@@ -1,8 +1,10 @@
 package dk.ek.eksamensprojekt.member;
 
 import dk.ek.eksamensprojekt.account.AccountApi;
+import dk.ek.eksamensprojekt.common.ConflictException;
 import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
+import org.apache.coyote.BadRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -257,5 +259,47 @@ class MemberServiceTest {
         // Act & Assert
         assertThrows(NotFoundException.class, () ->
                 memberService.isOwnedBy(memberId, accountId));
+    }
+
+    @Test
+    void createChildLinksChildToParentAccountAtKyu10() {
+        //Arrange
+        when(accountApi.getAccountId("parent@example.dk")).thenReturn(7L);
+        when(memberRepository.save(any())).thenAnswer(b -> b.getArgument(0));
+
+        //Act
+        MemberResponse response = memberService.createChild("parent@example.dk", childRequest(null));
+
+        //Assert
+        ArgumentCaptor<Member> captor = ArgumentCaptor.forClass(Member.class);
+        verify(memberRepository).save(captor.capture());
+        assertEquals(7L, captor.getValue().getAccountId());
+        assertEquals(BeltGrade.KYU_10, captor.getValue().getBeltGrade());
+        assertEquals(BeltGrade.KYU_10, response.beltGrade());
+    }
+
+    @Test
+    void createChildThrowsWhenAccountIsUnknown() {
+        //Arrange
+        when(accountApi.getAccountId("parent@example.dk")).thenThrow(NotFoundException.class);
+
+        //Act + Assert
+        assertThrows(NotFoundException.class, () -> memberService.createChild("parent@example.dk", childRequest(null)));
+        verify(memberRepository, never()).save(any());
+    }
+
+    @Test
+    void createChildThrowsWhenCprIsInvalid() {
+        //Arrange
+        when(accountApi.getAccountId("parent@example.dk")).thenReturn(2L);
+
+        //Act + Assert
+        assertThrows(InvalidInputException.class, () -> memberService.createChild("parent@example.dk", childRequest("123")));
+        verify(memberRepository, never()).save(any());
+
+    }
+
+    private CreateChildRequest childRequest(String cpr) {
+        return new CreateChildRequest("Emma", "Pedal", LocalDate.of(2016, 5, 1), "Testvej 1", "2500", "Valby", cpr);
     }
 }

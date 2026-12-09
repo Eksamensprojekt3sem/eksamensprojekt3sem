@@ -1,9 +1,6 @@
 package dk.ek.eksamensprojekt.member;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Past;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
 
@@ -19,14 +16,22 @@ record CreateChildRequest(
 
         @NotNull
         @Past
-        LocalDate birthday,
+        LocalDate birthDate,
+
+        @NotBlank
+        @Size(max = 255)
+        String address,
+
+        @NotBlank
+        @Pattern(regexp = "\\d{4}")
+        String postalCode,
 
         @NotBlank
         @Size(max = 255)
         String city,
 
-        @NotBlank
-        @Size(max = 255)
+        @Pattern(regexp = "(\\d{6}-?\\d{4})?")
+        String cpr
 
 ) {
 }
