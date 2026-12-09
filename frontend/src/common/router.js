@@ -40,7 +40,8 @@ const roleNames = {
     ROLE_ADMIN: "Administrator",
     ROLE_INSTRUCTOR: "Instruktør",
     ROLE_MEMBER: "Medlem",
-    ROLE_PARENT: "Forælder"
+    ROLE_PARENT: "Forælder",
+    ROLE_TABLET: "Tablet"
 };
 
 // Viser rolle og e-mail på den bruger, der er logget ind, ved siden af Log ud-knappen
