@@ -4,5 +4,6 @@ public enum Role {
     ADMIN,
     INSTRUCTOR,
     MEMBER,
-    PARENT
+    PARENT,
+    TABLET
 }

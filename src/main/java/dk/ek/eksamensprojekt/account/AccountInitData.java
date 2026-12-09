@@ -15,17 +15,20 @@ class AccountInitData implements CommandLineRunner {
     private final String adminPassword;
     private final String instructorPassword;
     private final String memberParentPassword;
+    private final String tabletPassword;
 
     AccountInitData(AccountRepository accountRepository,
                     PasswordEncoder passwordEncoder,
                     @Value("${SEED_ADMIN_PASSWORD}") String adminPassword,
                     @Value("${SEED_INSTRUCTOR_PASSWORD}") String instructorPassword,
-                    @Value("${SEED_MEMBER_PASSWORD}") String memberParentPassword) {
+                    @Value("${SEED_MEMBER_PASSWORD}") String memberParentPassword,
+                    @Value("${SEED_TABLET_PASSWORD}") String tabletPassword) {
         this.accountRepository = accountRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminPassword = adminPassword;
         this.instructorPassword = instructorPassword;
-        this.memberParentPassword=memberParentPassword;
+        this.memberParentPassword = memberParentPassword;
+        this.tabletPassword = tabletPassword;
     }
 
     @Override
@@ -36,6 +39,7 @@ class AccountInitData implements CommandLineRunner {
         seed("Mia", "Medlem", "member2@example.dk", memberParentPassword, Role.MEMBER);
         seed("Peter", "Forælder", "parent1@example.dk", memberParentPassword, Role.PARENT);
         seed("Pia", "Forælder", "parent2@example.dk", memberParentPassword, Role.PARENT);
+        seed("Tablet", "Klubben", "tablet@example.dk", tabletPassword, Role.TABLET);
     }
 
     private void seed(String firstName, String lastName, String email,
