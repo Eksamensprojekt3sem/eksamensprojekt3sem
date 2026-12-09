@@ -16,6 +16,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -137,5 +138,11 @@ class AccountServiceTest {
         List<Long> result = accountService.getAccountIdsByRole(Role.INSTRUCTOR);
 
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    void registerRejectsTabletRole() {
+        assertThrows(InvalidInputException.class, () ->
+                accountService.register("Test", "Tablet", "test-tablet@example.dk", "password123", Role.TABLET));
     }
 }
