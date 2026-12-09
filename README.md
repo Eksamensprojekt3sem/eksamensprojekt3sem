@@ -48,7 +48,7 @@ Backenden er en **modulær monolit, pakket efter feature**: `account`, `member`,
    cp .env.example .env
    ```
 
-   Du skal selv vælge værdier til `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `SEED_ADMIN_PASSWORD`, `SEED_INSTRUCTOR_PASSWORD` og `SEED_MEMBER_PASSWORD`. `.env` må aldrig committes.
+   Du skal selv vælge værdier til `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `SEED_ADMIN_PASSWORD`, `SEED_INSTRUCTOR_PASSWORD`, `SEED_MEMBER_PASSWORD` og `SEED_TABLET_PASSWORD. `.env` må aldrig committes.
 
 2. Start database, frontend og Caddy:
 
@@ -76,6 +76,7 @@ Ved første opstart oprettes disse konti. Adgangskoderne er dem, du selv satte i
 | `instructor@example.dk` | INSTRUCTOR | `SEED_INSTRUCTOR_PASSWORD` |
 | `member1@example.dk`, `member2@example.dk` | MEMBER | `SEED_MEMBER_PASSWORD` |
 | `parent1@example.dk`, `parent2@example.dk` | PARENT | `SEED_MEMBER_PASSWORD` |
+| `tablet@example.dk` | TABLET | `SEED_TABLET_PASSWORD` |
 
 Der oprettes også ti testmedlemmer, bl.a. børn knyttet til de to forældrekonti, samt fire hold, events omkring den aktuelle måned og et par gradueringer.
 
