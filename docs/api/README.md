@@ -17,6 +17,18 @@ Adgangsreglerne er samlet ét sted i [`SecurityConfig`](../../src/main/java/dk/e
 | `GET` | `/api/members/mine` | Henter den indloggede brugers eget medlem | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
 | `GET` | `/api/events` | Lister events i en måned, evt. filtreret | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
 | `POST` | `/api/events` | Opretter et event | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/members/{memberId}/gradings` | Henter et medlems gradueringshistorik | Alle roller; `MEMBER` og `PARENT` kun egne |
+| `POST` | `/api/members/{memberId}/gradings` | Registrerer en graduering og opdaterer evt. bæltegraden | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/teams` | Lister alle hold | Alle der er logget ind |
+| `POST` | `/api/teams` | Opretter et hold | `ADMIN` |
+| `GET` | `/api/teams/{id}` | Henter ét hold med elever og instruktører | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/teams/unassigned-members` | Lister medlemmer, der ikke er på noget hold | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/teams/{id}/available-members` | Lister medlemmer, der ikke er på holdet | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/teams/{id}/instructor-candidates` | Lister instruktør-medlemmer, der ikke er på holdet | `ADMIN` |
+| `POST` | `/api/teams/{id}/members` | Tilføjer en elev til holdet | `INSTRUCTOR`, `ADMIN` |
+| `DELETE` | `/api/teams/{id}/members/{memberId}` | Fjerner en elev fra holdet | `INSTRUCTOR`, `ADMIN` |
+| `POST` | `/api/teams/{id}/instructors` | Tilføjer en instruktør til holdet | `ADMIN` |
+| `DELETE` | `/api/teams/{id}/instructors/{memberId}` | Fjerner en instruktør fra holdet | `ADMIN` |
 | `GET` | `/actuator/health` | Sundhedstjek af backenden | Alle (offentlig) |
 | `GET` | `/api/greetings` | Eksempelendpoint fra opsætningen | Ingen (blokeret, se nedenfor) |
 
@@ -43,7 +55,7 @@ Efter login holder serveren brugeren logget ind med en session-cookie (`JSESSION
 
 ### CSRF
 
-Alle kald, der ændrer noget (`POST`, og fremover `PUT`/`PATCH`/`DELETE`), skal have headeren `X-XSRF-TOKEN` med værdien fra cookien `XSRF-TOKEN`. Det gælder også `/api/login`, `/api/register` og `/api/logout`. Mangler headeren, svarer serveren `403 Forbidden`. `GET` kræver den ikke. Frontendens `common/api.js` gør det automatisk.
+Alle kald, der ændrer noget (`POST`, `DELETE` og fremover `PUT`/`PATCH`), skal have headeren `X-XSRF-TOKEN` med værdien fra cookien `XSRF-TOKEN`. Det gælder også `/api/login`, `/api/register` og `/api/logout`. Mangler headeren, svarer serveren `403 Forbidden`. `GET` kræver den ikke. Frontendens `common/api.js` gør det automatisk.
 
 ### Fejlsvar
 
@@ -381,6 +393,226 @@ Opretter et event.
 
 ---
 
+## `GET /api/members/{memberId}/gradings`
+
+Henter et medlems gradueringshistorik, nyeste først (sorteret på `gradedOn` og derefter `id`, begge faldende). Vises på medlemssiden.
+
+**Adgang:** Alle der er logget ind, men med forskel på, hvilke medlemmer man må se:
+
+| Rolle | Må se |
+|-------|-------|
+| `INSTRUCTOR`, `ADMIN` | Alle medlemmers historik |
+| `MEMBER`, `PARENT` | Kun medlemmer, der hører til ens egen konto |
+
+Forsøger man at hente historikken for et medlem, man ikke må se, får man `404` og ikke `403`, så svaret ikke afslører, om medlemmet findes.
+
+**Svar `200 OK`**
+
+```json
+[
+  { "id": 3, "grade": "KYU_3", "gradedOn": "2026-08-20", "result": "PASSED_KALI", "comment": "Flot teknisk udvikling." },
+  { "id": 1, "grade": "KYU_4", "gradedOn": "2026-01-10", "result": "PASSED", "comment": null }
+]
+```
+
+| Felt | Beskrivelse |
+|------|-------------|
+| `grade` | Den grad, graduering gjaldt (`KYU_10` … `KYU_1`, `DAN_1` … `DAN_10`) |
+| `gradedOn` | Dato (`ÅÅÅÅ-MM-DD`) |
+| `result` | `PASSED` (bestået), `PASSED_KALI` (bestået med Kali-grad) eller `FAILED` (ikke bestået) |
+| `comment` | Kommentar fra instruktøren, eller `null` |
+
+| Status | Betydning |
+|--------|-----------|
+| `200 OK` | Liste (kan være tom) |
+| `401 Unauthorized` | Ikke logget ind |
+| `404 Not Found` | Medlemmet findes ikke, eller det må ikke ses |
+
+---
+
+## `POST /api/members/{memberId}/gradings`
+
+Registrerer en graduering for et medlem. Er resultatet `PASSED` eller `PASSED_KALI`, opdateres medlemmets bæltegrad til den nye grad i samme transaktion. Ved `FAILED` ændres bæltegraden ikke.
+
+**Adgang:** `INSTRUCTOR` og `ADMIN`. Andre roller får `403`.
+
+**Request** (`application/json`)
+
+| Felt | Type | Krav |
+|------|------|------|
+| `grade` | tekst | Påkrævet. Skal være **højere** end medlemmets nuværende bæltegrad (gælder også ved `FAILED`), ellers `400` |
+| `gradedOn` | dato | Påkrævet. Må ikke ligge i fremtiden |
+| `result` | tekst | Påkrævet: `PASSED`, `PASSED_KALI` eller `FAILED` |
+| `comment` | tekst | Valgfri, højst 1000 tegn. En tom eller blank tekst gemmes som `null` |
+
+**Eksempel**
+
+```json
+{
+  "grade": "KYU_3",
+  "gradedOn": "2026-12-08",
+  "result": "PASSED",
+  "comment": "God kata."
+}
+```
+
+**Svar**
+
+| Status | Betydning |
+|--------|-----------|
+| `201 Created` | Graduering oprettet. Body er den oprettede graduering i samme format som i `GET`-listen |
+| `400 Bad Request` | Ugyldigt input, graden er ikke højere end den nuværende, eller datoen ligger i fremtiden |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | Forkert rolle, eller CSRF-header mangler |
+| `404 Not Found` | Medlemmet findes ikke |
+
+---
+
+## Hold
+
+Et hold har et navn og en valgfri beskrivelse. Medlemmer er tilknyttet et hold som enten **elev** (`students`) eller **instruktør** (`instructors`). Et medlem kan være på flere hold, men kun én gang pr. hold. Kun medlemmer, hvis konto har rollen `INSTRUCTOR`, kan sættes på som instruktør.
+
+Medlemmer i svarene fra hold-endpoints har samme format:
+
+```json
+{ "id": 4, "firstName": "Emma", "lastName": "Jensen", "age": 12, "beltGrade": "KYU_8" }
+```
+
+### `GET /api/teams`
+
+Lister alle hold sorteret efter navn (store/små bogstaver er ligegyldigt).
+
+**Adgang:** Alle der er logget ind.
+
+**Svar `200 OK`**
+
+```json
+[
+  { "id": 2, "name": "Begynderhold", "description": "For nye medlemmer uanset alder" }
+]
+```
+
+| Status | Betydning |
+|--------|-----------|
+| `200 OK` | Liste (kan være tom) |
+| `401 Unauthorized` | Ikke logget ind |
+
+### `POST /api/teams`
+
+Opretter et hold.
+
+**Adgang:** Kun `ADMIN`.
+
+**Request** (`application/json`)
+
+| Felt | Type | Krav |
+|------|------|------|
+| `name` | tekst | Påkrævet, ikke tom, højst 100 tegn. Skal være unikt (store/små bogstaver er ligegyldigt) |
+| `description` | tekst | Valgfri, højst 200 tegn |
+
+**Svar**
+
+| Status | Betydning |
+|--------|-----------|
+| `201 Created` | Holdet er oprettet. Body er `{ "id", "name", "description" }` |
+| `400 Bad Request` | Ugyldigt input |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | Forkert rolle, eller CSRF-header mangler |
+| `409 Conflict` | Der findes allerede et hold med det navn |
+
+### `GET /api/teams/{id}`
+
+Henter ét hold med elever og instruktører, begge sorteret efter fornavn og derefter efternavn.
+
+**Adgang:** `INSTRUCTOR` og `ADMIN`.
+
+**Svar `200 OK`**
+
+```json
+{
+  "id": 2,
+  "name": "Begynderhold",
+  "description": "For nye medlemmer uanset alder",
+  "students":    [ { "id": 3, "firstName": "Petra", "lastName": "Jensen", "age": 49, "beltGrade": "KYU_10" } ],
+  "instructors": [ { "id": 11, "firstName": "Ida", "lastName": "Instruktør", "age": 36, "beltGrade": "DAN_1" } ]
+}
+```
+
+| Status | Betydning |
+|--------|-----------|
+| `200 OK` | Holdet |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | Forkert rolle |
+| `404 Not Found` | Holdet findes ikke |
+
+### Lister til at tilføje medlemmer
+
+Alle tre returnerer en liste af medlemmer (format som ovenfor) sorteret efter fornavn og derefter efternavn.
+
+| Endpoint | Indhold | Adgang | Fejl |
+|----------|---------|--------|------|
+| `GET /api/teams/unassigned-members` | Medlemmer, der ikke er på noget hold | `INSTRUCTOR`, `ADMIN` | `401`, `403` |
+| `GET /api/teams/{id}/available-members` | Medlemmer, der ikke er på holdet (hverken som elev eller instruktør) | `INSTRUCTOR`, `ADMIN` | `401`, `403`, `404` hvis holdet ikke findes |
+| `GET /api/teams/{id}/instructor-candidates` | Medlemmer med en `INSTRUCTOR`-konto, som ikke er på holdet | Kun `ADMIN` | `401`, `403`, `404` hvis holdet ikke findes |
+
+### `POST /api/teams/{id}/members`
+
+Tilføjer et medlem som elev på holdet.
+
+**Adgang:** `INSTRUCTOR` og `ADMIN`.
+
+**Request** (`application/json`): `{ "memberId": 4 }` (`memberId` er påkrævet).
+
+| Status | Betydning |
+|--------|-----------|
+| `201 Created` | Medlemmet er på holdet. Ingen body |
+| `400 Bad Request` | `memberId` mangler |
+| `401 Unauthorized` / `403 Forbidden` | Ikke logget ind, forkert rolle eller CSRF-header mangler |
+| `404 Not Found` | Holdet eller medlemmet findes ikke |
+| `409 Conflict` | Medlemmet er allerede på holdet |
+
+### `DELETE /api/teams/{id}/members/{memberId}`
+
+Fjerner en elev fra holdet. Virker kun for elever. En instruktør fjernes med endpointet nedenfor.
+
+**Adgang:** `INSTRUCTOR` og `ADMIN`.
+
+| Status | Betydning |
+|--------|-----------|
+| `204 No Content` | Eleven er fjernet |
+| `401 Unauthorized` / `403 Forbidden` | Ikke logget ind, forkert rolle eller CSRF-header mangler |
+| `404 Not Found` | Holdet findes ikke, eller medlemmet er ikke elev på holdet |
+
+### `POST /api/teams/{id}/instructors`
+
+Tilføjer et medlem som instruktør på holdet.
+
+**Adgang:** Kun `ADMIN`.
+
+**Request** (`application/json`): `{ "memberId": 11 }` (`memberId` er påkrævet).
+
+| Status | Betydning |
+|--------|-----------|
+| `201 Created` | Instruktøren er på holdet. Ingen body |
+| `400 Bad Request` | `memberId` mangler, eller medlemmet har ikke en `INSTRUCTOR`-konto |
+| `401 Unauthorized` / `403 Forbidden` | Ikke logget ind, forkert rolle eller CSRF-header mangler |
+| `404 Not Found` | Holdet findes ikke |
+| `409 Conflict` | Medlemmet er allerede på holdet |
+
+### `DELETE /api/teams/{id}/instructors/{memberId}`
+
+Fjerner en instruktør fra holdet. Virker kun for instruktører.
+
+**Adgang:** Kun `ADMIN`.
+
+| Status | Betydning |
+|--------|-----------|
+| `204 No Content` | Instruktøren er fjernet |
+| `401 Unauthorized` / `403 Forbidden` | Ikke logget ind, forkert rolle eller CSRF-header mangler |
+| `404 Not Found` | Holdet findes ikke, eller medlemmet er ikke instruktør på holdet |
+
+---
+
 ## `GET /actuator/health`
 
 Sundhedstjek, som bruges af CI-testen af containerne. Andre actuator-stier er ikke åbne.
@@ -403,8 +635,9 @@ Eksempelendpoint fra projektets opsætning, som returnerer hilsner fra databasen
 
 - **Tilmelding og afmelding til events.** `registrationMode` gemmes på eventet, men der er endnu ingen endpoints til at tilmelde sig.
 - **Rediger og slet event**.
+- **Rediger og slet hold.**
 - **Forælder tilknytter børn.** Aftalt med kunden, men ikke bygget.
-- **Gradueringshistorik, fremmøde og nyheder.**
+- **Fremmøde og nyheder.**
 
 ## Test med curl
 

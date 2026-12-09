@@ -28,15 +28,16 @@ Det, vi holder styr på og versionsstyrer i Git og GitHub:
 | Hvad | Mønster | Eksempel |
 |---|---|---|
 | User story | `US-<nr>: <titel>` | `US-001: Logge ind og ud` |
-| Task | `US-<nr>-T<nr>: <beskrivelse>` | `US-001-T3: Opret login-endpoint` |
+| Task | `US-<nr>-T<nn>: <beskrivelse>` | `US-001-T03: Opret login-endpoint` |
 | Branch | `<type>/<issue-nr>-<kort-navn>` | `feature/142-login-endpoint` |
 | Commit | Engelsk, bydeform | `Add login endpoint` |
-| PR-titel | `<Imperativ> (US-<nr>-T<nr>)` | `Add login endpoint (US-001-T3)` |
+| PR-titel | `<Imperativ> (US-<nr>-T<nn>)` | `Add login endpoint (US-001-T03)` |
 | Baseline | `sprint-<n>` | `sprint-2` |
+| Version (udgiver Docker-images) | `v0.<n>.0` | `v0.2.0` |
 
 **User story-format.** I issuets beskrivelse skrives en user story som "Som [rolle] vil jeg [mål], så [formål]" og får acceptkriterier.
 
-**Sammenhæng mellem de to nummereringer.** Hver user story og hver task er et GitHub-issue med et automatisk issue-nummer (fx #142). `US-001-T3` er navnet i issuets titel, og issue-nummeret bruges i branch og `Closes #142`. Man kan derfor altid slå fra det ene til det andet.
+**Sammenhæng mellem de to nummereringer.** Hver user story og hver task er et GitHub-issue med et automatisk issue-nummer (fx #142). `US-001-T03` er navnet i issuets titel, og issue-nummeret bruges i branch og `Closes #142`. Man kan derfor altid slå fra det ene til det andet.
 
 ## 4. Change control (review og godkendelse)
 En ændring følger altid samme vej: issue → branch → Pull Request → review → merge. Det gælder ændringer i kode, tests, konfiguration og dokumentation.
@@ -61,7 +62,7 @@ git tag -a sprint-<n> -m "Sprint <n> baseline"
 git push origin sprint-<n>
 ```
 
-Tagget er en fast version, vi kan vende tilbage til, og det er den version, der demonstreres ved sprint review. Til tagget kan der oprettes en GitHub Release. Den sidste baseline er afleveringsversionen.
+Tagget er en fast version, vi kan vende tilbage til, og det er den version, der demonstreres ved sprint review. Til tagget kan der oprettes en GitHub Release. Vil vi også udgive Docker-images til GitHub Container Registry, tagges samme commit med et versions-tag (sprint 2 er `v0.2.0`), fordi workflowet kun reagerer på tags som `v0.2.0`. Den sidste baseline er afleveringsversionen.
 
 Et tag flyttes aldrig. Opdages en fejl i en baseline, rettes den via et nyt issue og en ny PR og kommer med i næste baseline.
 
