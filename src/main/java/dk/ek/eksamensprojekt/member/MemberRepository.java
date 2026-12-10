@@ -16,4 +16,6 @@ interface MemberRepository extends JpaRepository<Member, Long> {
     Optional<Member> findFirstByAccountId(Long accountId);
 
     List<Member> findByAccountIdIn(Collection<Long> accountIds);
+
+    List<Member> findByAccountId(Long accountId);
 }

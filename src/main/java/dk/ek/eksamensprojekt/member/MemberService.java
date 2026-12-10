@@ -137,4 +137,15 @@ class MemberService implements MemberApi {
         Member saved = memberRepository.save(member);
         return MemberResponse.from(saved);
     }
+
+    List<MemberResponse> getChildren(String callerEmail) {
+        Long accountId = accountApi.getAccountId(callerEmail);
+
+        List<MemberResponse> members = memberRepository.findByAccountId(accountId).stream()
+                .sorted(Comparator.comparing(Member::getFirstName)
+                        .thenComparing(Member::getLastName))
+                .map(MemberResponse::from).toList();
+
+        return members;
+    }
 }
