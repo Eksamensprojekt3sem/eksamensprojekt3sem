@@ -42,7 +42,7 @@ class MemberControllerTest {
     @Test
     void postChild_validInput_returns201() throws Exception {
         when(memberService.createChild(any(), any()))
-                .thenReturn(new MemberResponse(1L, "Emma", "Pedal", BeltGrade.KYU_10, 16));
+                .thenReturn(new MemberResponse(1L, "Emma", "Pedal", BeltGrade.KYU_10, 16, null));
 
         postChild(VALID_BODY)
                 .andExpect(status().isCreated())
@@ -64,8 +64,8 @@ class MemberControllerTest {
     @Test
     void getChildren_returns200WithList() throws Exception {
         when(memberService.getChildren(any())).thenReturn(List.of(
-                new MemberResponse(1L, "Emma", "Pedal", BeltGrade.KYU_10, 16),
-                new MemberResponse(2L, "Oliver", "Pedal", BeltGrade.KYU_9, 12)));
+                new MemberResponse(1L, "Emma", "Pedal", BeltGrade.KYU_10, 16, null),
+                new MemberResponse(2L, "Oliver", "Pedal", BeltGrade.KYU_9, 12, null)));
 
         mockMvc.perform(get("/api/members/children"))
                 .andExpect(status().isOk())
