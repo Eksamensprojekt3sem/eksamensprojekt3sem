@@ -1,10 +1,8 @@
 package dk.ek.eksamensprojekt.member;
 
 import dk.ek.eksamensprojekt.account.AccountApi;
-import dk.ek.eksamensprojekt.common.ConflictException;
 import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
-import org.apache.coyote.BadRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -296,6 +294,35 @@ class MemberServiceTest {
         //Act + Assert
         assertThrows(InvalidInputException.class, () -> memberService.createChild("parent@example.dk", childRequest("123")));
         verify(memberRepository, never()).save(any());
+
+    }
+
+    @Test
+    void getChildrenReturnsMembersSortedByName() {
+        //Arrange
+        Member oliver = Member.create(7L, "Oliver", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.KYU_10);
+        Member emma = Member.create(7L, "Emma", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.KYU_10);
+        when(accountApi.getAccountId("parent@example.dk")).thenReturn(7L);
+        when(memberRepository.findByAccountId(7L)).thenReturn(List.of(oliver, emma));
+
+        //Act
+        List<MemberResponse> members = memberService.getChildren("parent@example.dk");
+
+        //Assert
+        assertThat(members).extracting(MemberResponse::firstName).containsExactly("Emma", "Oliver");
+    }
+
+    @Test
+    void getChildrenReturnsEmptyListWhenAccountHasNoMembers() {
+        //Arrange
+        when(accountApi.getAccountId("parent@example.dk")).thenReturn(7L);
+        when(memberRepository.findByAccountId(7L)).thenReturn(List.of());
+
+        //Act
+        List<MemberResponse> memberResponses = memberService.getChildren("parent@example.dk");
+
+        //Assert
+        assertThat(memberResponses).isEmpty();
 
     }
 
