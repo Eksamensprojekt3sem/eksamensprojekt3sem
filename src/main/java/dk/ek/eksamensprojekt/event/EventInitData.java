@@ -80,6 +80,7 @@ class EventInitData implements CommandLineRunner {
             return;
         }
 
-        eventRepository.save(Event.create(type, teamId, title, startsAt, endsAt, registrationMode));
+        eventRepository.save(Event.create(type, teamId, title, startsAt,
+                endsAt, registrationMode, null, null));
     }
 }
