@@ -1,5 +1,6 @@
 package dk.ek.eksamensprojekt.member;
 
+import dk.ek.eksamensprojekt.common.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -24,9 +25,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MemberControllerTest {
 
     private static final String VALID_BODY = """
-    {"firstName": "Emma", "lastName": "Pedal", "birthDate": "2010-01-01", "address": "Testvej 1", 
-    "postalCode": "2500", "city": "København"}
-""";
+                {"firstName": "Emma", "lastName": "Pedal", "birthDate": "2010-01-01", "address": "Testvej 1", 
+                "postalCode": "2500", "city": "København"}
+            """;
 
     @Autowired
     MockMvc mockMvc;
@@ -70,5 +71,25 @@ class MemberControllerTest {
         mockMvc.perform(get("/api/members/children"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void getMember_ownChild_returnsMonthlyFee() throws Exception {
+        when(memberService.getById(1L, "parent@example.dk", false))
+                .thenReturn(new MemberResponse(1L, "Emma", "Pedal", BeltGrade.KYU_10, 12, 185));
+
+        mockMvc.perform(get("/api/members/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.monthlyFee").value(185));
+    }
+
+    @Test
+    @WithMockUser(username = "other@example.dk", roles = "PARENT")
+    void getMember_otherParentsChild_returns404() throws Exception {
+        when(memberService.getById(1L, "other@example.dk", false))
+                .thenThrow(new NotFoundException("Medlemmet findes ikke"));
+
+        mockMvc.perform(get("/api/members/1"))
+                .andExpect(status().isNotFound());
     }
 }
