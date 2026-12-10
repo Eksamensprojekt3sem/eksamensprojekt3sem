@@ -1,15 +1,17 @@
 package dk.ek.eksamensprojekt.event;
 
 import dk.ek.eksamensprojekt.common.InvalidInputException;
+import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.team.TeamApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
-class EventService {
+class EventService implements EventApi {
 
     private final EventRepository repository;
     private final TeamApi teamApi;
@@ -58,6 +60,20 @@ class EventService {
 
         return events.stream()
                 .map(EventResponse::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EventInfo getEvent(Long id) {
+        return EventInfo.from(repository.findById(id).orElseThrow(() -> new NotFoundException("Eventet findes ikke.")));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EventInfo> getEventsOn(LocalDate date) {
+        return repository.findByStartsAtBetweenOrderByStartsAt(date.atStartOfDay(), date.atTime(23, 59, 59)).stream()
+                .map(EventInfo::from)
                 .toList();
     }
 }
