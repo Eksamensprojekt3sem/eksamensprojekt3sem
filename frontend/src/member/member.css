@@ -25,3 +25,10 @@
 #member-list .table th:nth-child(2) {
     width: 25%;
 }
+
+/* Kontingent fremhæves i Oplysninger, som i mockuppen (US-024) */
+.member-fee-row dt,
+.member-fee-row dd {
+    color: var(--hk-ink);
+    font-weight: 600;
+}

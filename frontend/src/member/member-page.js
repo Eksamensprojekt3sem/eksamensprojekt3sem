@@ -132,9 +132,13 @@ function createDetailsCard() {
     const list = document.createElement("dl");
     list.className = "meta-list";
 
+    const feeRow = createInfoRow("Kontingent", "member-fee");
+    feeRow.classList.add("member-fee-row");
+
     list.append(
         createInfoRow("Alder", "member-age"),
-        createInfoRow("Hold", "member-teams")
+        createInfoRow("Hold", "member-teams"),
+        feeRow
     );
 
     body.append(list);
