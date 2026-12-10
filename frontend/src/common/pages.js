@@ -8,8 +8,7 @@ import {EventCalendarPage} from "../event/event-calendar-page.js";
 import {TeamDetailPage} from "../team/team-detail-page.js";
 import {TeamPage} from "../team/team-page.js";
 import {GradingPage} from "../grading/grading-page.js";
-
-
+import {CheckInNamesPage, CheckInPage} from "../attendance/checkin-page.js";
 
 export function NotFoundPage() {
     const div = document.createElement("div");
@@ -36,4 +35,6 @@ export const pages = [
     {path: "/events/new", label: "Opret event", icon: "i-plus", nav: false, roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"], render: EventCreatePage},
     {path: "/teams", label: "Hold", icon: "i-users", nav: true, render: TeamPage},
     {path: "/teams/:id", label: "Hold", icon: "i-users", nav: false, render: TeamDetailPage},
+    {path: "/checkin", label: "Tjek ind", icon: "i-home", nav: false, roles: ["ROLE_TABLET"], render: CheckInPage},
+    {path: "/checkin/1", label: "Tjek ind", icon: "i-check", nav: false, roles: ["ROLE_TABLET"], render: CheckInNamesPage},
 ];
