@@ -1,14 +1,19 @@
 package dk.ek.eksamensprojekt.event;
 
 import dk.ek.eksamensprojekt.common.InvalidInputException;
+import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.team.TeamApi;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -72,6 +77,101 @@ class EventServiceTest {
                 .isInstanceOf(InvalidInputException.class);
 
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void getEvent_existingId_returnsEventInfo() {
+        when(repository.findById(1L)).thenReturn(Optional.of(
+                Event.create(EventType.TRAINING, null, "TestTræning",
+                        LocalDateTime.of(2026, 12, 9, 18, 0),
+                        LocalDateTime.of(2026, 12, 9, 19, 0),
+                        RegistrationMode.SELF_SIGNUP)));
+
+
+        EventInfo result = eventService.getEvent(1L);
+
+
+        assertThat(result.type()).isEqualTo(EventType.TRAINING);
+        assertThat(result.teamId()).isNull();
+        assertThat(result.title()).isEqualTo("TestTræning");
+        assertThat(result.startsAt()).isEqualTo(LocalDateTime.of(2026, 12, 9, 18, 0));
+        assertThat(result.endsAt()).isEqualTo(LocalDateTime.of(2026, 12, 9, 19, 0));
+    }
+
+    @Test
+    void getEvent_missingId_throwsNotFound() {
+        when(repository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> eventService.getEvent(999L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Eventet findes ikke.");
+    }
+
+    @Test
+    void getEventsOn_twoEventsSameDay_returnsBoth() {
+        LocalDate date = LocalDate.of(2026, 12, 9);
+        Event morning = Event.create(EventType.TRAINING, null, "Morgentræning",
+                LocalDateTime.of(2026, 12, 9, 9, 0),
+                LocalDateTime.of(2026, 12, 9, 10, 0),
+                RegistrationMode.SELF_SIGNUP);
+        Event evening = Event.create(EventType.TRAINING, null, "Aftentræning",
+                LocalDateTime.of(2026, 12, 9, 18, 0),
+                LocalDateTime.of(2026, 12, 9, 19, 0),
+                RegistrationMode.SELF_SIGNUP);
+
+        when(repository.findByStartsAtBetweenOrderByStartsAt(
+                date.atStartOfDay(), date.atTime(23, 59, 59)))
+                .thenReturn(List.of(morning, evening));
+
+
+        List<EventInfo> result = eventService.getEventsOn(date);
+
+
+        assertThat(result).hasSize(2);
+        assertThat(result).extracting(EventInfo::title)
+                .containsExactly("Morgentræning", "Aftentræning");
+    }
+
+    @Test
+    void getEventsOn_anyDate_queriesWholeDay() {
+        LocalDate date = LocalDate.of(2026, 12, 9);
+        ArgumentCaptor<LocalDateTime> from = ArgumentCaptor.forClass(LocalDateTime.class);
+        ArgumentCaptor<LocalDateTime> to = ArgumentCaptor.forClass(LocalDateTime.class);
+
+        eventService.getEventsOn(date);
+
+        verify(repository).findByStartsAtBetweenOrderByStartsAt(from.capture(), to.capture());
+        assertThat(from.getValue()).isEqualTo(date.atStartOfDay());
+        assertThat(to.getValue()).isEqualTo(date.atTime(23, 59, 59));
+    }
+
+    @Test
+    void getEventsOn_noEvents_returnsEmptyList() {
+        LocalDate date = LocalDate.of(2026, 12, 9);
+
+        when(repository.findByStartsAtBetweenOrderByStartsAt(
+                date.atStartOfDay(), date.atTime(23, 59, 59)))
+                .thenReturn(List.of());
+
+        List<EventInfo> result = eventService.getEventsOn(date);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void getEvent_nullEndsAtAndTeamId_returnsNullFields() {
+        Event event = Event.create(EventType.TRAINING, null, "TestTræning",
+                LocalDateTime.of(2026, 12, 9, 18, 0),
+                null,
+                RegistrationMode.SELF_SIGNUP);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(event));
+
+        EventInfo result = eventService.getEvent(1L);
+
+        assertThat(result.teamId()).isNull();
+        assertThat(result.endsAt()).isNull();
+        assertThat(result.title()).isEqualTo("TestTræning");
     }
 
     private CreateEventRequest request(Long teamId) {

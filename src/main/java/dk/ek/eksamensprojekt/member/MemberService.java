@@ -128,5 +128,13 @@ class MemberService implements MemberApi {
        return member.getAccountId().equals(accountId);
     }
 
+    @Transactional
+    MemberResponse createChild(String callerEmail, CreateChildRequest request) {
+        Long accountId = accountApi.getAccountId(callerEmail);
+        Member member = Member.create(accountId, request.firstName(), request.lastName(), request.birthDate(),
+                request.address(), request.postalCode(), request.city(), request.cpr(), BeltGrade.KYU_10);
 
+        Member saved = memberRepository.save(member);
+        return MemberResponse.from(saved);
+    }
 }
