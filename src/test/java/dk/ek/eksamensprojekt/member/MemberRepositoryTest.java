@@ -174,5 +174,27 @@ public class MemberRepositoryTest {
         assertThat(result).extracting(Member::getFirstName)
                 .containsExactlyInAnyOrder("Mette", "Peter");
     }
+
+    @Test
+    void findByAccountIdReturnsOnlyMembersOnThatAccount() {
+        // Arrange
+        memberRepository.save(
+                Member.create(1L, "Peter", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
+        );
+
+        memberRepository.save(
+                Member.create(1L, "Emma", "Pedal", LocalDate.of(2010, 1, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
+        );
+
+        memberRepository.save(
+                Member.create(2L, "Oliver", "Hansen", LocalDate.of(2008, 5, 1), "Testvej 1", "2500", "Valby", null, BeltGrade.DAN_1)
+        );
+
+        //Act
+        List<Member> members = memberRepository.findByAccountId(1L);
+
+        //Assert
+        assertThat(members).extracting(Member::getFirstName).containsExactlyInAnyOrder("Peter", "Emma");
+    }
 }
 
