@@ -2,9 +2,11 @@ package dk.ek.eksamensprojekt.member;
 
 import dk.ek.eksamensprojekt.account.AccountApi;
 import dk.ek.eksamensprojekt.common.NotFoundException;
+import dk.ek.eksamensprojekt.fee.FeeApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -16,10 +18,12 @@ class MemberService implements MemberApi {
 
     private final MemberRepository memberRepository;
     private final AccountApi accountApi;
+    private final FeeApi feeApi;
 
-    MemberService(MemberRepository memberRepository, AccountApi accountApi) {
+    MemberService(MemberRepository memberRepository, AccountApi accountApi, FeeApi feeApi) {
         this.memberRepository = memberRepository;
         this.accountApi = accountApi;
+        this.feeApi = feeApi;
     }
 
     List<MemberResponse> getAll(String name) {
@@ -35,7 +39,7 @@ class MemberService implements MemberApi {
         return members.stream()
                 .sorted(Comparator.comparing(Member::getLastName)
                         .thenComparing(Member::getFirstName))
-                .map(MemberResponse::from).toList();
+                .map(this::toResponse).toList();
     }
 
     @Override
@@ -107,7 +111,7 @@ class MemberService implements MemberApi {
             }
         }
 
-        return MemberResponse.from(member);
+        return toResponse(member);
     }
 
     MemberResponse getMine(String callerEmail) {
@@ -116,7 +120,7 @@ class MemberService implements MemberApi {
         Member member = memberRepository.findFirstByAccountId(callerAccountId)
                 .orElseThrow(() -> new NotFoundException("Medlemmet findes ikke"));
 
-        return MemberResponse.from(member);
+        return toResponse(member);
     }
 
     @Override
@@ -135,7 +139,7 @@ class MemberService implements MemberApi {
                 request.address(), request.postalCode(), request.city(), request.cpr(), BeltGrade.KYU_10);
 
         Member saved = memberRepository.save(member);
-        return MemberResponse.from(saved);
+        return toResponse(saved);
     }
 
     List<MemberResponse> getChildren(String callerEmail) {
@@ -144,8 +148,13 @@ class MemberService implements MemberApi {
         List<MemberResponse> members = memberRepository.findByAccountId(accountId).stream()
                 .sorted(Comparator.comparing(Member::getFirstName)
                         .thenComparing(Member::getLastName))
-                .map(MemberResponse::from).toList();
+                .map(this::toResponse).toList();
 
         return members;
+    }
+
+    private MemberResponse toResponse(Member member) {
+        Integer monthlyFee = feeApi.getMonthlyFee(member.ageOn(LocalDate.now()));
+        return MemberResponse.from(member, monthlyFee);
     }
 }
