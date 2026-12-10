@@ -1,13 +1,11 @@
 package dk.ek.eksamensprojekt.member;
 
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -47,5 +45,15 @@ class MemberController {
 
         MemberResponse member = memberService.getMine(email);
         return ResponseEntity.ok(member);
+    }
+
+    @PostMapping("/children")
+    ResponseEntity<MemberResponse> createChild(Authentication authentication, @Valid @RequestBody CreateChildRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(memberService.createChild(authentication.getName(), request));
+    }
+
+    @GetMapping("/children")
+    ResponseEntity<List<MemberResponse>> getAllChildMembers(Authentication authentication) {
+        return ResponseEntity.ok(memberService.getChildren(authentication.getName()));
     }
 }
