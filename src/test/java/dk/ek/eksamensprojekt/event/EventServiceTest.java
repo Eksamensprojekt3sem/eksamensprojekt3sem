@@ -85,7 +85,7 @@ class EventServiceTest {
                 Event.create(EventType.TRAINING, null, "TestTræning",
                         LocalDateTime.of(2026, 12, 9, 18, 0),
                         LocalDateTime.of(2026, 12, 9, 19, 0),
-                        RegistrationMode.SELF_SIGNUP)));
+                        RegistrationMode.SELF_SIGNUP, null, null)));
 
 
         EventInfo result = eventService.getEvent(1L);
@@ -113,11 +113,11 @@ class EventServiceTest {
         Event morning = Event.create(EventType.TRAINING, null, "Morgentræning",
                 LocalDateTime.of(2026, 12, 9, 9, 0),
                 LocalDateTime.of(2026, 12, 9, 10, 0),
-                RegistrationMode.SELF_SIGNUP);
+                RegistrationMode.SELF_SIGNUP, null, null);
         Event evening = Event.create(EventType.TRAINING, null, "Aftentræning",
                 LocalDateTime.of(2026, 12, 9, 18, 0),
                 LocalDateTime.of(2026, 12, 9, 19, 0),
-                RegistrationMode.SELF_SIGNUP);
+                RegistrationMode.SELF_SIGNUP, null, null);
 
         when(repository.findByStartsAtBetweenOrderByStartsAt(
                 date.atStartOfDay(), date.atTime(23, 59, 59)))
@@ -163,7 +163,7 @@ class EventServiceTest {
         Event event = Event.create(EventType.TRAINING, null, "TestTræning",
                 LocalDateTime.of(2026, 12, 9, 18, 0),
                 null,
-                RegistrationMode.SELF_SIGNUP);
+                RegistrationMode.SELF_SIGNUP, null, null);
 
         when(repository.findById(1L)).thenReturn(Optional.of(event));
 
