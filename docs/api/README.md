@@ -236,8 +236,8 @@ Henter medlemmer sorteret efter efternavn og derefter fornavn.
 
 ```json
 [
-  { "id": 1, "firstName": "Peter", "lastName": "Hansen", "beltGrade": "KYU_3", "age": 28 },
-  { "id": 2, "firstName": "Peter", "lastName": "Larsen", "beltGrade": "DAN_1", "age": 31 }
+  { "id": 1, "firstName": "Peter", "lastName": "Hansen", "beltGrade": "KYU_3", "age": 28, "monthlyFee": 235 },
+  { "id": 2, "firstName": "Peter", "lastName": "Larsen", "beltGrade": "DAN_1", "age": 31, "monthlyFee": 235 }
 ]
 ```
 
@@ -247,6 +247,7 @@ Henter medlemmer sorteret efter efternavn og derefter fornavn.
 | `firstName`, `lastName` | Navn |
 | `beltGrade` | Bæltegrad: `KYU_10` (begynder) ned til `KYU_1`, derefter `DAN_1` til `DAN_10` |
 | `age` | Alder i hele år. Regnes ud på serveren ved hvert kald |
+| `monthlyFee` | Månedligt kontingent i hele kroner ud fra alderen. `null` under 6 år |
 
 Adresse, fødselsdato og CPR returneres ikke. Alderen regnes ud på serveren, så fødselsdatoen ikke sendes til frontend. En søgning uden match giver en tom liste (`[]`), ikke en fejl.
 
@@ -274,7 +275,7 @@ Forsøger man at hente et medlem, man ikke må se, får man `404` og ikke `403`,
 **Svar `200 OK`**
 
 ```json
-{ "id": 4, "firstName": "Emma", "lastName": "Jensen", "beltGrade": "KYU_8", "age": 12 }
+{ "id": 4, "firstName": "Emma", "lastName": "Jensen", "beltGrade": "KYU_8", "age": 12, "monthlyFee": 185 }
 ```
 
 Felterne er de samme som i `GET /api/members`.
