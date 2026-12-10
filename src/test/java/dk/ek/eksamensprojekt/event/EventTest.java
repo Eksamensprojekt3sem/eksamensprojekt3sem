@@ -25,7 +25,8 @@ class EventTest {
         // arrange er lavet øverst med konstanter
 
         // Act
-        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT, ENDS_AT, REGISTRATION_MODE);
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, null);
 
         // Assert
         assertThat(event).isNotNull();
@@ -43,7 +44,8 @@ class EventTest {
         // Tester at teamId og endsAt begge godt må være null
 
         // Act
-        Event event = Event.create(TYPE, null, TITLE, STARTS_AT, null, REGISTRATION_MODE);
+        Event event = Event.create(TYPE, null, TITLE, STARTS_AT,
+                null, REGISTRATION_MODE, null, null);
 
         // Assert
         assertThat(event).isNotNull();
@@ -59,7 +61,7 @@ class EventTest {
     @Test
     void blankTitle_throwsInvalidInputException() {
         // Tester at hvis titlen er tom, at den rigtige fejlbesked bliver sendt
-        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, "   ", STARTS_AT, ENDS_AT, REGISTRATION_MODE))
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, "   ", STARTS_AT, ENDS_AT, REGISTRATION_MODE, null, null))
                 .isInstanceOf(InvalidInputException.class)
                 .hasMessage("Titlen må ikke være tom.");
     }
@@ -70,7 +72,7 @@ class EventTest {
 
         String tooLongTitle = "x".repeat(Event.TITLE_MAX_LENGTH + 1);
 
-        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, tooLongTitle, STARTS_AT, ENDS_AT, REGISTRATION_MODE))
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, tooLongTitle, STARTS_AT, ENDS_AT, REGISTRATION_MODE, null, null))
                 .isInstanceOf(InvalidInputException.class)
                 .hasMessage("Titlen må højst være 100 tegn.");
     }
@@ -78,7 +80,7 @@ class EventTest {
     @Test
     void endsBeforeStartsAt_throwsInvalidInputException() {
         // Tester at hvis slut tidspunkt er før start tidspunkt at den rigtige fejlbesked bliver sendt
-        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, TITLE, ENDS_AT, STARTS_AT, REGISTRATION_MODE))
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, TITLE, ENDS_AT, STARTS_AT, REGISTRATION_MODE, null, null))
                 .isInstanceOf(InvalidInputException.class)
                 .hasMessage("Sluttidspunktet skal være efter starttidspunktet.");
     }
@@ -86,8 +88,91 @@ class EventTest {
     @Test
     void endsAtSameTimeAsStartsAt_throwsInvalidInputException() {
         // Tester at hvis start og slut tidspunkt er det samme, at den rigtige fejlbesked bliver sendt
-        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT, STARTS_AT, REGISTRATION_MODE))
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT, STARTS_AT, REGISTRATION_MODE, null, null))
                 .isInstanceOf(InvalidInputException.class)
                 .hasMessage("Sluttidspunktet skal være efter starttidspunktet.");
+    }
+
+    @Test
+    void validDescriptionAndDeadline_areAllowed() {
+        // Arrange
+        String description = "Træning for alle medlemmer.";
+        LocalDateTime deadline = STARTS_AT.minusDays(1);
+
+        // Act
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, description, deadline);
+
+        // Assert
+        assertThat(event.getDescription()).isEqualTo(description);
+        assertThat(event.getRegistrationDeadline()).isEqualTo(deadline);
+    }
+
+    @Test
+    void descriptionTooLong_throwsInvalidInputException() {
+        // Arrange
+        String description = "x".repeat(Event.DESCRIPTION_MAX_LENGTH + 1);
+
+        // Act & Assert
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, TITLE,
+                STARTS_AT, ENDS_AT, REGISTRATION_MODE, description, null))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Beskrivelsen må højst være 1000 tegn.");
+    }
+
+    @Test
+    void blankDescription_isStoredAsNull() {
+        // Act
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, "   ", null);
+
+        // Assert
+        assertThat(event.getDescription()).isNull();
+    }
+
+    @Test
+    void registrationDeadlineAfterStartsAt_throwsInvalidInputException() {
+        // Arrange
+        LocalDateTime deadline = STARTS_AT.plusMinutes(1);
+
+        // Act & Assert
+        assertThatThrownBy(() -> Event.create(TYPE, TEAM_ID, TITLE,
+                STARTS_AT, ENDS_AT, REGISTRATION_MODE, null, deadline))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Tilmeldingsfristen må ikke være efter starttidspunktet.");
+    }
+
+    @Test
+    void registrationDeadlineEqualToStartsAt_isAllowed() {
+        // Act
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, STARTS_AT);
+
+        // Assert
+        assertThat(event.getRegistrationDeadline()).isEqualTo(STARTS_AT);
+    }
+
+    @Test
+    void descriptionWithMaxLength_isAllowed() {
+        // Arrange
+        String description = "x".repeat(Event.DESCRIPTION_MAX_LENGTH);
+
+        // Act
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, description, null);
+
+        // Assert
+        assertThat(event.getDescription()).isEqualTo(description);
+    }
+
+    @Test
+    void optionalDescriptionAndDeadline_canBeNull() {
+        // Act
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, null);
+
+        // Assert
+        assertThat(event.getDescription()).isNull();
+        assertThat(event.getRegistrationDeadline()).isNull();
     }
 }

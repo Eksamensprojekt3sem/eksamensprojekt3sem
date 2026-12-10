@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 class Event {
 
     static final int TITLE_MAX_LENGTH = 100;
+    static final int DESCRIPTION_MAX_LENGTH = 1000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,20 +34,33 @@ class Event {
     @Column(nullable = false)
     private RegistrationMode registrationMode;
 
+    @Column(length = DESCRIPTION_MAX_LENGTH)
+    private String description;
+
+    private LocalDateTime registrationDeadline;
+
     protected Event() {
         // required by JPA
     }
 
-    private Event(EventType type, Long teamId, String title, LocalDateTime startsAt, LocalDateTime endsAt, RegistrationMode registrationMode) {
+    private Event(EventType type, Long teamId, String title,
+                  LocalDateTime startsAt, LocalDateTime endsAt,
+                  RegistrationMode registrationMode, String description,
+                  LocalDateTime registrationDeadline) {
         this.type = type;
         this.teamId = teamId;
         this.title = title;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
         this.registrationMode = registrationMode;
+        this.description = description;
+        this.registrationDeadline = registrationDeadline;
     }
 
-    static Event create(EventType type, Long teamId, String title, LocalDateTime startsAt, LocalDateTime endsAt, RegistrationMode registrationMode) {
+    static Event create(EventType type, Long teamId, String title,
+                        LocalDateTime startsAt, LocalDateTime endsAt,
+                        RegistrationMode registrationMode, String description,
+                        LocalDateTime registrationDeadline) {
         if (type == null) {
             throw new InvalidInputException("Vælg en type.");
         }
@@ -71,7 +85,22 @@ class Event {
             throw new InvalidInputException("Vælg en tilmeldingsform.");
         }
 
-        return new Event(type, teamId, title, startsAt, endsAt, registrationMode);
+        if (description != null && description.length() > DESCRIPTION_MAX_LENGTH) {
+            throw new InvalidInputException(
+                    "Beskrivelsen må højst være " + DESCRIPTION_MAX_LENGTH + " tegn.");
+        }
+
+        if (description != null && description.isBlank()) {
+            description = null;
+        }
+
+        if (registrationDeadline != null && registrationDeadline.isAfter(startsAt)) {
+            throw new InvalidInputException(
+                    "Tilmeldingsfristen må ikke være efter starttidspunktet.");
+        }
+
+        return new Event(type, teamId, title, startsAt, endsAt,
+                registrationMode, description, registrationDeadline);
     }
 
     Long getId() {
@@ -100,5 +129,13 @@ class Event {
 
     RegistrationMode getRegistrationMode() {
         return registrationMode;
+    }
+
+    String getDescription() {
+        return description;
+    }
+
+    LocalDateTime getRegistrationDeadline() {
+        return registrationDeadline;
     }
 }
