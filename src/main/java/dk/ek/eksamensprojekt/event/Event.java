@@ -103,6 +103,11 @@ class Event {
                 registrationMode, description, registrationDeadline);
     }
 
+    boolean isOpenForRegistration(LocalDateTime now) {
+        return now.isBefore(startsAt)
+                && (registrationDeadline == null || !now.isAfter(registrationDeadline));
+    }
+
     Long getId() {
         return id;
     }
