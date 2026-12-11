@@ -227,6 +227,25 @@ class TeamServiceTest {
     }
 
     @Test
+    void getTeam_knownTeam_returnsName(){
+        Team team = Team.create("Begyndere", null);
+        when(teamRepository.findById(1L)).thenReturn(Optional.of(team));
+
+        TeamInfo result = teamService.getTeam(1L);
+
+        assertThat(result.name()).isEqualTo("Begyndere");
+    }
+
+    @Test
+    void getTeam_unknownTeam_throwsNotFoundException() {
+        when(teamRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> teamService.getTeam(99L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Holdet findes ikke.");
+    }
+
+    @Test
     void addStudent_savesMembershipAsStudent() {
         when(teamRepository.existsById(1L)).thenReturn(true);
         when(teamMembershipRepository.existsByTeamIdAndMemberId(1L, 10L)).thenReturn(false);
