@@ -1,4 +1,5 @@
 import {renderChildren} from "./member-children.js";
+import {createIcon} from "../common/router.js";
 
 export function MemberChildrenPage() {
 
