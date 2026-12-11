@@ -76,8 +76,8 @@ export function MemberChildrenPage() {
 
     const nameRow = document.createElement("div");
     nameRow.className = "form-grid form-grid--2";
-    nameRow.append(createField("Fornavn *", "firstName", "text", true, 100, "Fx Emil"),
-        createField("Efternavn *", "lastName", "text", true, 100, "Fx Holm"));
+    nameRow.append(createField("Fornavn", "firstName", "text", true, 100, "Fx Emil"),
+        createField("Efternavn", "lastName", "text", true, 100, "Fx Holm"));
 
     const postRow = document.createElement("div");
     postRow.className = "form-grid form-grid--2";
