@@ -198,4 +198,12 @@ class TeamService implements TeamApi {
 
         teamMembershipRepository.delete(membership);
     }
+
+    @Override
+    public TeamInfo getTeam(Long teamId) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new NotFoundException("Holdet findes ikke."));
+
+        return new TeamInfo(team.getId(), team.getName());
+    }
 }
