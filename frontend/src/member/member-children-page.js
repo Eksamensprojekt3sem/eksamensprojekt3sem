@@ -84,7 +84,7 @@ export function MemberChildrenPage() {
     postRow.append(createField("Postnummer", "postalCode", "text", true, 4, "Fx 8000"),
         createField("By", "city", "text", true, 255, "Fx Aarhus C"));
 
-    const birthDateField = createField("Fødselsdato *", "birthDate", "date", true);
+    const birthDateField = createField("Fødselsdato", "birthDate", "date", true);
 
     const addressField = createField("Adresse *", "address", "text", true, 255, "Fx Vestergade 12");
 
