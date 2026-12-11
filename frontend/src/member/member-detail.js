@@ -7,6 +7,7 @@ export async function showMember(container, id) {
     const avatar = container.querySelector(".member-avatar");
     const belt = container.querySelector(".member-belt");
     const age = container.querySelector(".member-age");
+    const fee = container.querySelector(".member-fee");
 
     try {
         const member = await fetchMember(id);
@@ -14,6 +15,11 @@ export async function showMember(container, id) {
         name.textContent = member.firstName + " " + member.lastName;
         avatar.textContent = member.firstName.charAt(0) + member.lastName.charAt(0);
         age.textContent = member.age + " år";
+        if (member.monthlyFee === null) {
+            fee.textContent = "Ingen sats";
+        } else {
+            fee.textContent = member.monthlyFee + " kr. pr. måned";
+        }
         belt.textContent = formatBelt(member.beltGrade);
         belt.classList.add(getBeltColor(member.beltGrade));
 
