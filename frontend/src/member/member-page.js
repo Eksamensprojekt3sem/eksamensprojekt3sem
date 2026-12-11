@@ -26,7 +26,13 @@ export function MemberPage({id}) {
     const right = document.createElement("div");
 
     layout.append(left, right);
-    element.append(nav, layout);
+
+    const placeholders = document.createElement("div");
+    placeholders.className = "grid grid--2";
+    placeholders.append(createPlaceholderCard("Fremmøde", "Her kommer fremmøde.", "member-attendance"),
+        createPlaceholderCard("Events", "Her kommer events.", "member-events"));
+
+    element.append(nav, layout, placeholders);
 
     showMember(element, id).then(member => {
         if (member) {
