@@ -81,8 +81,8 @@ export function MemberChildrenPage() {
 
     const postRow = document.createElement("div");
     postRow.className = "form-grid form-grid--2";
-    postRow.append(createField("Postnummer *", "postalCode", "text", true, 4, "Fx 8000"),
-        createField("By *", "city", "text", true, 255, "Fx Aarhus C"));
+    postRow.append(createField("Postnummer", "postalCode", "text", true, 4, "Fx 8000"),
+        createField("By", "city", "text", true, 255, "Fx Aarhus C"));
 
     const birthDateField = createField("Fødselsdato *", "birthDate", "date", true);
 
