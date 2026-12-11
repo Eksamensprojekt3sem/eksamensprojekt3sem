@@ -108,7 +108,7 @@ export function MemberChildrenPage() {
     const button = document.createElement("button");
     button.className = "btn btn--primary";
     button.type = "submit";
-    button.textContent = "Tilføj barn";
+    button.append(createIcon("i-plus"), "Tilføj barn");
     form.append(nameRow, birthDateField, addressField, postRow, cprField, alert, button);
     cardBody.append(form);
     formCard.append(formHeader, cardBody);
