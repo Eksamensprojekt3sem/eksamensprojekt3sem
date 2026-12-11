@@ -6,33 +6,33 @@ Adgangsreglerne er samlet ét sted i [`SecurityConfig`](../../src/main/java/dk/e
 
 ## Oversigt
 
-| Metode   | Sti                                      | Hvad den gør                                               | Adgang |
-|----------|------------------------------------------|------------------------------------------------------------|--------|
-| `POST`   | `/api/register`                          | Opretter en konto som medlem eller forælder                | Alle (offentlig) |
-| `POST`   | `/api/login`                             | Logger ind og starter en session                           | Alle (offentlig) |
-| `POST`   | `/api/logout`                            | Logger ud og afslutter sessionen                           | Alle (ingen rolle kræves) |
-| `GET`    | `/api/me`                                | Viser hvem der er logget ind                               | Alle der er logget ind |
-| `GET`    | `/api/members`                           | Lister medlemmer, evt. filtreret på navn                   | `INSTRUCTOR`, `ADMIN` |
-| `GET`    | `/api/members/{id}`                      | Henter ét medlem                                           | Alle roller; `MEMBER` og `PARENT` kun egne |
-| `GET`    | `/api/members/mine`                      | Henter den indloggede brugers eget medlem                  | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
-| `POST`   | `/api/members/children`                  | Opretter et barn på forældrens konto (starter som 10. kyu) | `PARENT` |
-| `GET`    | `/api/members/children`                  | Lister forældrens børn sorteret efter navn                 | `PARENT`|
-| `GET`    | `/api/events`                            | Lister events i en måned, evt. filtreret                   | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
-| `POST`   | `/api/events`                            | Opretter et event                                          | `INSTRUCTOR`, `ADMIN` |
-| `GET`    | `/api/members/{memberId}/gradings`       | Henter et medlems gradueringshistorik                      | Alle roller; `MEMBER` og `PARENT` kun egne |
-| `POST`   | `/api/members/{memberId}/gradings`       | Registrerer en graduering og opdaterer evt. bæltegraden    | `INSTRUCTOR`, `ADMIN` |
-| `GET`    | `/api/teams`                             | Lister alle hold                                           | Alle der er logget ind |
-| `POST`   | `/api/teams`                             | Opretter et hold                                           | `ADMIN` |
-| `GET`    | `/api/teams/{id}`                        | Henter ét hold med elever og instruktører                  | `INSTRUCTOR`, `ADMIN` |
-| `GET`    | `/api/teams/unassigned-members`          | Lister medlemmer, der ikke er på noget hold                | `INSTRUCTOR`, `ADMIN` |
-| `GET`    | `/api/teams/{id}/available-members`      | Lister medlemmer, der ikke er på holdet                    | `INSTRUCTOR`, `ADMIN` |
-| `GET`    | `/api/teams/{id}/instructor-candidates`  | Lister instruktør-medlemmer, der ikke er på holdet         | `ADMIN` |
-| `POST`   | `/api/teams/{id}/members`                | Tilføjer en elev til holdet                                | `INSTRUCTOR`, `ADMIN` |
-| `DELETE` | `/api/teams/{id}/members/{memberId}`     | Fjerner en elev fra holdet                                 | `INSTRUCTOR`, `ADMIN` |
-| `POST`   | `/api/teams/{id}/instructors`            | Tilføjer en instruktør til holdet                          | `ADMIN` |
-| `DELETE` | `/api/teams/{id}/instructors/{memberId}` | Fjerner en instruktør fra holdet                           | `ADMIN` |
-| `GET`    | `/actuator/health`                       | Sundhedstjek af backenden                                  | Alle (offentlig) |
-| `GET`    | `/api/greetings`                         | Eksempelendpoint fra opsætningen                           | Ingen (blokeret, se nedenfor) |
+| Metode | Sti | Hvad den gør | Adgang |
+|--------|-----|--------------|--------|
+| `POST` | `/api/register` | Opretter en konto som medlem eller forælder | Alle (offentlig) |
+| `POST` | `/api/login` | Logger ind og starter en session | Alle (offentlig) |
+| `POST` | `/api/logout` | Logger ud og afslutter sessionen | Alle (ingen rolle kræves) |
+| `GET` | `/api/me` | Viser hvem der er logget ind | Alle der er logget ind |
+| `GET` | `/api/members` | Lister medlemmer, evt. filtreret på navn | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/members/{id}` | Henter ét medlem | Alle roller; `MEMBER` og `PARENT` kun egne |
+| `GET` | `/api/members/mine` | Henter den indloggede brugers eget medlem | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
+| `POST` | `/api/members/children` | Opretter et barn på forældrens konto (starter som 10. kyu) | `PARENT` |
+| `GET` | `/api/members/children` | Lister forældrens børn sorteret efter navn | `PARENT`|
+| `GET` | `/api/events` | Lister events i en måned, evt. filtreret | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
+| `POST` | `/api/events` | Opretter et event | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/members/{memberId}/gradings` | Henter et medlems gradueringshistorik | Alle roller; `MEMBER` og `PARENT` kun egne |
+| `POST` | `/api/members/{memberId}/gradings` | Registrerer en graduering og opdaterer evt. bæltegraden | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/teams` | Lister alle hold | Alle der er logget ind |
+| `POST` | `/api/teams` | Opretter et hold | `ADMIN` |
+| `GET` | `/api/teams/{id}` | Henter ét hold med elever og instruktører | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/teams/unassigned-members` | Lister medlemmer, der ikke er på noget hold | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/teams/{id}/available-members` | Lister medlemmer, der ikke er på holdet | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/teams/{id}/instructor-candidates` | Lister instruktør-medlemmer, der ikke er på holdet | `ADMIN` |
+| `POST` | `/api/teams/{id}/members` | Tilføjer en elev til holdet | `INSTRUCTOR`, `ADMIN` |
+| `DELETE` | `/api/teams/{id}/members/{memberId}` | Fjerner en elev fra holdet | `INSTRUCTOR`, `ADMIN` |
+| `POST` | `/api/teams/{id}/instructors` | Tilføjer en instruktør til holdet | `ADMIN` |
+| `DELETE` | `/api/teams/{id}/instructors/{memberId}` | Fjerner en instruktør fra holdet | `ADMIN` |
+| `GET` | `/actuator/health` | Sundhedstjek af backenden | Alle (offentlig) |
+| `GET` | `/api/greetings` | Eksempelendpoint fra opsætningen | Ingen (blokeret, se nedenfor) |
 
 Alt andet er lukket: **alle andre stier afvises som standard** (`denyAll`). Nye endpoints skal derfor altid have en regel i `SecurityConfig`.
 
