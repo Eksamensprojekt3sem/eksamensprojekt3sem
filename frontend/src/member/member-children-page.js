@@ -126,8 +126,15 @@ function createField(labelText, name, type, required, maxLength, placeholder) {
 
     const label = document.createElement("label");
     label.className = "label";
-    label.textContent = labelText;
     label.htmlFor = "child-" + name;
+    label.append(labelText);
+
+    if (required) {
+        const star = document.createElement("span");
+        star.className = "req";
+        star.textContent = " *";
+        label.append(star);
+    }
 
     const input = document.createElement("input");
     input.className = "input";
