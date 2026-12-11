@@ -21,6 +21,8 @@ public class SecurityConfig {
                         .requestMatchers("/error", "/api/login", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/members").hasAnyRole("INSTRUCTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/members/children").hasRole("PARENT")
+                        .requestMatchers(HttpMethod.POST, "/api/members/children").hasRole("PARENT")
                         .requestMatchers(HttpMethod.GET, "/api/members/*").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/events").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
