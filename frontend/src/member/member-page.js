@@ -162,5 +162,33 @@ function createInfoRow(label, valueClass) {
     return row;
 }
 
+function createPlaceholderCard(titleText, bodyText, className) {
+    const card = document.createElement("section");
+    card.className = "card " + className;
+
+    const cardHeader = document.createElement("div");
+    cardHeader.className = "card__header";
+
+    const cardTitle = document.createElement("h2");
+    cardTitle.className = "card__title";
+    cardTitle.textContent = titleText;
+
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Kommer snart";
+
+    const cardbody = document.createElement("div");
+    cardbody.className = "card__body";
+
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = bodyText;
+    cardHeader.append(cardTitle, badge);
+    cardbody.append(empty);
+    card.append(cardHeader, cardbody);
+
+    return card;
+}
+
 
 
