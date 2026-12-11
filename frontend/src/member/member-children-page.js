@@ -56,7 +56,64 @@ export function MemberChildrenPage() {
     cardHeader.append(title, badge);
     cardFlush.append(cardHeader, renderChildren([]));
 
-    grid.append(cardFlush);
+    const formCard = document.createElement("section");
+    formCard.className = "card";
+
+    const formHeader = document.createElement("div");
+    formHeader.className = "card__header";
+
+    const cardTitle = document.createElement("h2");
+    cardTitle.className = "card__title";
+    cardTitle.textContent = "Tilføj barn";
+    formHeader.append(cardTitle);
+
+    const cardBody = document.createElement("div");
+    cardBody.className = "card__body";
+
+    const form = document.createElement("form");
+    form.className = "stack";
+
+    const nameRow = document.createElement("div");
+    nameRow.className = "form-grid form-grid--2";
+    nameRow.append(createField("Fornavn *", "firstName", "text", true, 100, "Fx Emil"),
+        createField("Efternavn *", "lastName", "text", true, 100, "Fx Holm"));
+
+    const postRow = document.createElement("div");
+    postRow.className = "form-grid form-grid--2";
+    postRow.append(createField("Postnummer *", "postalCode", "text", true, 4, "Fx 8000"),
+        createField("By *", "city", "text", true, 255, "Fx Aarhus C"));
+
+    const birthDateField = createField("Fødselsdato *", "birthDate", "date", true);
+
+    const addressField = createField("Adresse *", "address", "text", true, 255, "Fx Vestergade 12");
+
+    const cprField = createField("CPR-nummer (valgfrit)", "cpr", "text", false, 11, "ddmmåå-xxxx");
+
+    const alert = document.createElement("div");
+    alert.className = "alert";
+
+    const alertContent = document.createElement("div");
+
+    const alertTitle = document.createElement("div");
+    alertTitle.className = "alert__title";
+    alertTitle.textContent = "Startgrad: 10. Kyu";
+
+    const alertText = document.createElement("div");
+    alertText.className = "alert__text";
+    alertText.textContent = "Alle nye børn starter som 10. Kyu. Instruktøren registrerer en graduering bagefter.";
+    alertContent.append(alertTitle, alertText);
+    alert.append(alertContent);
+
+
+    const button = document.createElement("button");
+    button.className = "btn btn--primary";
+    button.type = "submit";
+    button.textContent = "Tilføj barn";
+    form.append(nameRow, birthDateField, addressField, postRow, cprField, alert, button);
+    cardBody.append(form);
+    formCard.append(formHeader, cardBody);
+    grid.append(cardFlush, formCard);
+
     stack.append(breadcrumbs, header, grid);
 
     return stack;
@@ -74,5 +131,16 @@ function createField(labelText, name, type, required, maxLength, placeholder) {
     const input = document.createElement("input");
     input.className = "input";
     input.id = "child-" + name;
+    input.name = name;
+    input.type = type;
+    input.required = required;
+    if (maxLength) {
+        input.maxLength = maxLength;
+    }
+    if (placeholder) {
+        input.placeholder = placeholder;
+    }
+    formField.append(label, input);
 
+    return formField;
 }
