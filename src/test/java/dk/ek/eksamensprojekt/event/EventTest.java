@@ -175,4 +175,63 @@ class EventTest {
         assertThat(event.getDescription()).isNull();
         assertThat(event.getRegistrationDeadline()).isNull();
     }
+
+    @Test
+    void isOpenForRegistration_oneMinuteBeforeDeadline_returnsTrue() {
+        LocalDateTime deadline = STARTS_AT.minusDays(1);
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, deadline);
+
+        assertThat(event.isOpenForRegistration(deadline.minusMinutes(1))).isTrue();
+    }
+
+    @Test
+    void isOpenForRegistration_exactlyAtDeadline_returnsTrue() {
+        LocalDateTime deadline = STARTS_AT.minusDays(1);
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, deadline);
+
+        assertThat(event.isOpenForRegistration(deadline)).isTrue();
+    }
+
+    @Test
+    void isOpenForRegistration_oneMinuteAfterDeadline_returnsFalse() {
+        LocalDateTime deadline = STARTS_AT.minusDays(1);
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, deadline);
+
+        assertThat(event.isOpenForRegistration(deadline.plusMinutes(1))).isFalse();
+    }
+
+    @Test
+    void isOpenForRegistration_noDeadlineAndBeforeStartsAt_returnsTrue() {
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, null);
+
+        assertThat(event.isOpenForRegistration(STARTS_AT.minusDays(7))).isTrue();
+    }
+
+    @Test
+    void isOpenForRegistration_oneMinuteBeforeStartsAt_returnsTrue() {
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, null);
+
+        assertThat(event.isOpenForRegistration(STARTS_AT.minusMinutes(1))).isTrue();
+    }
+
+    @Test
+    void isOpenForRegistration_exactlyAtStartsAt_returnsFalse() {
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, null);
+
+        assertThat(event.isOpenForRegistration(STARTS_AT)).isFalse();
+    }
+
+    @Test
+    void isOpenForRegistration_deadlineEqualToStartsAtAndNowIsStartsAt_returnsFalse() {
+        Event event = Event.create(TYPE, TEAM_ID, TITLE, STARTS_AT,
+                ENDS_AT, REGISTRATION_MODE, null, STARTS_AT);
+
+        assertThat(event.isOpenForRegistration(STARTS_AT)).isFalse();
+    }
 }
