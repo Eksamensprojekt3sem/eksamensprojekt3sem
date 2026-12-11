@@ -86,7 +86,7 @@ export function MemberChildrenPage() {
 
     const birthDateField = createField("Fødselsdato", "birthDate", "date", true);
 
-    const addressField = createField("Adresse *", "address", "text", true, 255, "Fx Vestergade 12");
+    const addressField = createField("Adresse", "address", "text", true, 255, "Fx Vestergade 12");
 
     const cprField = createField("CPR-nummer (valgfrit)", "cpr", "text", false, 11, "ddmmåå-xxxx");
 
