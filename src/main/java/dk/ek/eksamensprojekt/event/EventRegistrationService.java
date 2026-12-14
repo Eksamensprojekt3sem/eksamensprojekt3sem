@@ -30,6 +30,35 @@ class EventRegistrationService {
 
     @Transactional
     void register(Long eventId, Long memberId, String callerEmail) {
+        checkCanChangeRegistration(eventId, memberId, callerEmail);
+
+        Optional<EventRegistration> existing =
+                registrationRepository.findByEventIdAndMemberId(eventId, memberId);
+
+        if (existing.isEmpty()) {
+            registrationRepository.save(EventRegistration.create(eventId, memberId));
+        } else if (existing.get().getStatus() == EventRegistrationStatus.REGISTERED) {
+            throw new ConflictException("Du er allerede tilmeldt.");
+        } else {
+            // Hvis de er afmeldt, kan de tilmeldes igen
+            existing.get().register();
+        }
+    }
+
+    @Transactional
+    void cancel(Long eventId, Long memberId, String callerEmail) {
+        checkCanChangeRegistration(eventId, memberId, callerEmail);
+
+        EventRegistration registration = registrationRepository
+                .findByEventIdAndMemberId(eventId, memberId)
+                .filter(r -> r.getStatus() == EventRegistrationStatus.REGISTERED)
+                .orElseThrow(() -> new NotFoundException("Du er ikke tilmeldt."));
+
+        registration.cancel();
+    }
+
+    // Hjælpemetode: fælles tjek for tilmelding og afmelding (event, ejerskab, selvtilmelding, åben tilmelding)
+    private void checkCanChangeRegistration(Long eventId, Long memberId, String callerEmail) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
 
@@ -44,18 +73,6 @@ class EventRegistrationService {
 
         if (!event.isOpenForRegistration(LocalDateTime.now())) {
             throw new InvalidInputException("Tilmeldingen er lukket.");
-        }
-
-        Optional<EventRegistration> existing =
-                registrationRepository.findByEventIdAndMemberId(eventId, memberId);
-
-        if (existing.isEmpty()) {
-            registrationRepository.save(EventRegistration.create(eventId, memberId));
-        } else if (existing.get().getStatus() == EventRegistrationStatus.REGISTERED) {
-            throw new ConflictException("Du er allerede tilmeldt.");
-        } else {
-            // Hvis de er afmeldt, kan de tilmeldes igen
-            existing.get().register();
         }
     }
 }
