@@ -26,7 +26,13 @@ export function MemberPage({id}) {
     const right = document.createElement("div");
 
     layout.append(left, right);
-    element.append(nav, layout);
+
+    const placeholders = document.createElement("div");
+    placeholders.className = "grid grid--2";
+    placeholders.append(createPlaceholderCard("Fremmøde", "Her kommer fremmøde.", "member-attendance"),
+        createPlaceholderCard("Events", "Her kommer events.", "member-events"));
+
+    element.append(nav, layout, placeholders);
 
     showMember(element, id).then(member => {
         if (member) {
@@ -160,6 +166,34 @@ function createInfoRow(label, valueClass) {
     row.append(dt, dd);
 
     return row;
+}
+
+function createPlaceholderCard(titleText, bodyText, className) {
+    const card = document.createElement("section");
+    card.className = "card " + className;
+
+    const cardHeader = document.createElement("div");
+    cardHeader.className = "card__header";
+
+    const cardTitle = document.createElement("h2");
+    cardTitle.className = "card__title";
+    cardTitle.textContent = titleText;
+
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Kommer snart";
+
+    const cardbody = document.createElement("div");
+    cardbody.className = "card__body";
+
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = bodyText;
+    cardHeader.append(cardTitle, badge);
+    cardbody.append(empty);
+    card.append(cardHeader, cardbody);
+
+    return card;
 }
 
 
