@@ -5,10 +5,13 @@ import dk.ek.eksamensprojekt.common.ConflictException;
 import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.MemberApi;
+import dk.ek.eksamensprojekt.member.MemberInfo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -55,6 +58,55 @@ class EventRegistrationService {
                 .orElseThrow(() -> new NotFoundException("Du er ikke tilmeldt."));
 
         registration.cancel();
+    }
+
+    @Transactional(readOnly = true)
+    List<ParticipantResponse> getParticipants(Long eventId){
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
+
+        if (event.getRegistrationMode() != RegistrationMode.SELF_SIGNUP) {
+            return List.of();
+        }
+
+        List<Long> memberIds = registrationRepository.findByEventId(eventId).stream()
+                .filter(r -> r.getStatus() == EventRegistrationStatus.REGISTERED)
+                .map(EventRegistration::getMemberId)
+                .toList();
+
+        return memberApi.getMembers(memberIds).stream()
+                .map(ParticipantResponse::from)
+                .sorted(Comparator.comparing(ParticipantResponse::displayName))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    MyRegistrationsResponse getMyRegistrations(Long eventId, String callerEmail) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
+
+        if (event.getRegistrationMode() != RegistrationMode.SELF_SIGNUP) {
+            return new MyRegistrationsResponse(false, List.of());
+        }
+
+        Long accountId = accountApi.getAccountId(callerEmail);
+        List<MemberInfo> members = memberApi.getMembersByAccountIds(List.of(accountId));
+
+        List<Long> memberIds = members.stream()
+                .map(MemberInfo::id)
+                .toList();
+
+        List<Long> registeredMemberIds = registrationRepository.findByEventIdAndMemberIdIn(eventId, memberIds)
+                .stream().filter(r -> r.getStatus() == EventRegistrationStatus.REGISTERED)
+                .map(EventRegistration::getMemberId)
+                .toList();
+
+        List<MyRegistrationsResponse.MemberRegistration> memberRegistrations = members.stream()
+                .map(m -> new MyRegistrationsResponse.MemberRegistration(
+                        m.id(), m.firstName(), m.lastName(), registeredMemberIds.contains(m.id())))
+                .toList();
+
+        return new MyRegistrationsResponse(event.isOpenForRegistration(LocalDateTime.now()), memberRegistrations);
     }
 
     // Hjælpemetode: fælles tjek for tilmelding og afmelding (event, ejerskab, selvtilmelding, åben tilmelding)
