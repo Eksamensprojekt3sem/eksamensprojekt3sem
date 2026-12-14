@@ -2,9 +2,11 @@ package dk.ek.eksamensprojekt.event;
 
 import dk.ek.eksamensprojekt.common.ConflictException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
+import dk.ek.eksamensprojekt.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -15,6 +17,7 @@ import java.util.List;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -25,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 
 @WebMvcTest(EventRegistrationController.class)
+@Import(SecurityConfig.class)
 @WithMockUser(username = "anna@example.dk", roles = "MEMBER")
 class EventRegistrationControllerTest {
 
@@ -105,5 +109,102 @@ class EventRegistrationControllerTest {
                 .andExpect(jsonPath("$.open").value(true))
                 .andExpect(jsonPath("$.members[0].memberId").value(5))
                 .andExpect(jsonPath("$.members[0].registered").value(true));
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "PARENT")
+    void register_asParent_returnsCreated() throws Exception {
+        register("{\"memberId\": 5}").andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "INSTRUCTOR")
+    void register_asInstructor_returnsCreated() throws Exception {
+        register("{\"memberId\": 5}").andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "ADMIN")
+    void register_asAdmin_returnsCreated() throws Exception {
+        register("{\"memberId\": 5}").andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "PARENT")
+    void cancel_asParent_returnsNoContent() throws Exception {
+        cancel().andExpect(status().isNoContent());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "INSTRUCTOR")
+    void cancel_asInstructor_returnsNoContent() throws Exception {
+        cancel().andExpect(status().isNoContent());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "ADMIN")
+    void cancel_asAdmin_returnsNoContent() throws Exception {
+        cancel().andExpect(status().isNoContent());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "PARENT")
+    void participants_asParent_returnsOk() throws Exception {
+        mockMvc.perform(get("/api/events/1/participants")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "INSTRUCTOR")
+    void participants_asInstructor_returnsOk() throws Exception {
+        mockMvc.perform(get("/api/events/1/participants")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "ADMIN")
+    void participants_asAdmin_returnsOk() throws Exception {
+        mockMvc.perform(get("/api/events/1/participants")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "PARENT")
+    void myRegistrations_asParent_returnsOk() throws Exception {
+        mockMvc.perform(get("/api/events/1/my-registrations")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "INSTRUCTOR")
+    void myRegistrations_asInstructor_returnsOk() throws Exception {
+        mockMvc.perform(get("/api/events/1/my-registrations")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "anna@example.dk", roles = "ADMIN")
+    void myRegistrations_asAdmin_returnsOk() throws Exception {
+        mockMvc.perform(get("/api/events/1/my-registrations")).andExpect(status().isOk());
+    }
+
+    @Test
+    void register_withoutLogin_returnsUnauthorized() throws Exception {
+        mockMvc.perform(post("/api/events/1/registrations").with(anonymous()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\": 5}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cancel_withoutLogin_returnsUnauthorized() throws Exception {
+        mockMvc.perform(delete("/api/events/1/registrations/5").with(anonymous()).with(csrf()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void participants_withoutLogin_returnsUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/events/1/participants").with(anonymous()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void myRegistrations_withoutLogin_returnsUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/events/1/my-registrations").with(anonymous()))
+                .andExpect(status().isUnauthorized());
     }
 }
