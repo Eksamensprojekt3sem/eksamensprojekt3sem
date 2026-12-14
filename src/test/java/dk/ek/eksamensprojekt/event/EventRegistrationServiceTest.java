@@ -4,7 +4,9 @@ import dk.ek.eksamensprojekt.account.AccountApi;
 import dk.ek.eksamensprojekt.common.ConflictException;
 import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
+import dk.ek.eksamensprojekt.member.BeltGrade;
 import dk.ek.eksamensprojekt.member.MemberApi;
+import dk.ek.eksamensprojekt.member.MemberInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -13,15 +15,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class EventRegistrationServiceTest {
@@ -50,6 +51,16 @@ class EventRegistrationServiceTest {
         return Event.create(EventType.TRAINING, null, "Træning",
                 LocalDateTime.now().plusDays(2), null,
                 RegistrationMode.SELF_SIGNUP, null, null);
+    }
+
+    private MemberInfo memberInfo(Long id, String firstName, String lastName) {
+        return new MemberInfo(id, firstName, lastName, BeltGrade.KYU_10, 20);
+    }
+
+    private Event preRegisteredEvent() {
+        return Event.create(EventType.TRAINING, null, "Træning",
+                LocalDateTime.now().plusDays(2), null,
+                RegistrationMode.PRE_REGISTERED, null, null);
     }
 
     @Test
@@ -266,5 +277,122 @@ class EventRegistrationServiceTest {
         assertThatThrownBy(() -> service.cancel(EVENT_ID, MEMBER_ID, EMAIL))
                 .isInstanceOf(InvalidInputException.class)
                 .hasMessage("Tilmeldingen er lukket.");
+    }
+
+    @Test
+    void getParticipants_whenNoOneRegistered_returnsEmptyList() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(selfSignupEvent()));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of());
+
+        List<ParticipantResponse> result = service.getParticipants(EVENT_ID);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void getParticipants_withSeveralRegistered_returnsNamesSorted() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(selfSignupEvent()));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of(
+                EventRegistration.create(EVENT_ID, 5L),
+                EventRegistration.create(EVENT_ID, 6L)));
+        when(memberApi.getMembers(List.of(5L, 6L))).thenReturn(List.of(
+                memberInfo(6L, "Peter", "Jensen"),
+                memberInfo(5L, "Anna", "Jensen")));
+
+        List<ParticipantResponse> result = service.getParticipants(EVENT_ID);
+
+        assertThat(result).extracting(ParticipantResponse::displayName)
+                .containsExactly("Anna J.", "Peter J.");
+    }
+
+    @Test
+    void getParticipants_whenCancelled_doesNotIncludeMember() {
+        EventRegistration cancelled = EventRegistration.create(EVENT_ID, 6L);
+        cancelled.cancel();
+
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(selfSignupEvent()));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of(
+                EventRegistration.create(EVENT_ID, 5L), cancelled));
+        when(memberApi.getMembers(List.of(5L))).thenReturn(List.of(memberInfo(5L, "Anna", "Jensen")));
+
+        List<ParticipantResponse> result = service.getParticipants(EVENT_ID);
+
+        assertThat(result).extracting(ParticipantResponse::displayName)
+                .containsExactly("Anna J.");
+    }
+
+    @Test
+    void getParticipants_whenEventNotFound_throwsNotFoundException() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getParticipants(EVENT_ID))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Eventet findes ikke.");
+    }
+
+    @Test
+    void getParticipants_whenEventIsNotSelfSignup_returnsEmptyList() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredEvent()));
+
+        List<ParticipantResponse> result = service.getParticipants(EVENT_ID);
+
+        assertThat(result).isEmpty();
+        verifyNoInteractions(registrationRepository);
+    }
+
+    @Test
+    void getMyRegistrations_withSeveralMembers_marksWhoIsRegistered() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(selfSignupEvent()));
+        when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
+        when(memberApi.getMembersByAccountIds(List.of(ACCOUNT_ID))).thenReturn(List.of(
+                memberInfo(5L, "Anna", "Jensen"),
+                memberInfo(6L, "Peter", "Jensen")));
+        when(registrationRepository.findByEventIdAndMemberIdIn(EVENT_ID, List.of(5L, 6L)))
+                .thenReturn(List.of(EventRegistration.create(EVENT_ID, 5L)));
+
+        MyRegistrationsResponse result = service.getMyRegistrations(EVENT_ID, EMAIL);
+
+        assertThat(result.open()).isTrue();
+        assertThat(result.members()).hasSize(2);
+        assertThat(result.members().get(0).firstName()).isEqualTo("Anna");
+        assertThat(result.members().get(0).registered()).isTrue();
+        assertThat(result.members().get(1).firstName()).isEqualTo("Peter");
+        assertThat(result.members().get(1).registered()).isFalse();
+    }
+
+    @Test
+    void getMyRegistrations_whenRegistrationClosed_returnsOpenFalse() {
+        Event startedEvent = Event.create(EventType.TRAINING, null, "Træning",
+                LocalDateTime.now().minusHours(1), null,
+                RegistrationMode.SELF_SIGNUP, null, null);
+
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(startedEvent));
+        when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
+        when(memberApi.getMembersByAccountIds(List.of(ACCOUNT_ID)))
+                .thenReturn(List.of(memberInfo(5L, "Anna", "Jensen")));
+
+        MyRegistrationsResponse result = service.getMyRegistrations(EVENT_ID, EMAIL);
+
+        assertThat(result.open()).isFalse();
+    }
+
+    @Test
+    void getMyRegistrations_whenEventIsNotSelfSignup_returnsClosedAndNoMembers() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredEvent()));
+
+        MyRegistrationsResponse result = service.getMyRegistrations(EVENT_ID, EMAIL);
+
+        assertThat(result.open()).isFalse();
+        assertThat(result.members()).isEmpty();
+        verifyNoInteractions(accountApi, memberApi);
+    }
+
+    @Test
+    void getMyRegistrations_whenEventNotFound_throwsNotFoundException() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getMyRegistrations(EVENT_ID, EMAIL))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Eventet findes ikke.");
     }
 }
