@@ -29,4 +29,9 @@ class EventController {
                                                    @RequestParam(required = false) Long teamId) {
         return ResponseEntity.ok(service.getByMonth(year, month, type, teamId));
     }
+
+    @GetMapping("/{id}")
+    ResponseEntity<EventDetailResponse> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
+    }
 }
