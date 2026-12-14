@@ -206,4 +206,13 @@ class TeamService implements TeamApi {
 
         return new TeamInfo(team.getId(), team.getName());
     }
+
+    @Override
+    public List<Long> getMemberIds(Long teamId) {
+        requireTeam(teamId);
+
+        return teamMembershipRepository.findByTeamId(teamId).stream()
+                .map(TeamMembership::getMemberId)
+                .toList();
+    }
 }

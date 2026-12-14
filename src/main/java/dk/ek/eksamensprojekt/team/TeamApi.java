@@ -14,4 +14,6 @@ public interface TeamApi {
      * @throws dk.ek.eksamensprojekt.common.NotFoundException hvis holdet ikke findes
      */
     TeamInfo getTeam(Long teamId);
+
+    List<Long> getMemberIds(Long teamId);
 }
