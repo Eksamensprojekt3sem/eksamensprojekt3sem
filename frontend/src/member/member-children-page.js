@@ -1,6 +1,6 @@
 import {renderChildren} from "./member-children.js";
 import {createIcon} from "../common/router.js";
-import {fetchChildren} from "./member-api.js";
+import {fetchChildren, createChild} from "./member-api.js";
 
 export function MemberChildrenPage() {
 
@@ -56,7 +56,7 @@ export function MemberChildrenPage() {
     badge.className = "badge";
     badge.textContent = "0";
     cardHeader.append(title, badge);
-    cardFlush.append(cardHeader, renderChildren([]));
+    cardFlush.append(cardHeader);
 
     const formCard = document.createElement("section");
     formCard.className = "card";
@@ -106,17 +106,23 @@ export function MemberChildrenPage() {
     alertContent.append(alertTitle, alertText);
     alert.append(alertContent);
 
+    const errorMessage = document.createElement("p");
+    errorMessage.className = "error-msg";
+    errorMessage.hidden = true;
 
     const button = document.createElement("button");
     button.className = "btn btn--primary";
     button.type = "submit";
     button.append(createIcon("i-plus"), "Tilføj barn");
-    form.append(nameRow, birthDateField, addressField, postRow, cprField, alert, button);
+    form.append(nameRow, birthDateField, addressField, postRow, cprField, alert, errorMessage, button);
     cardBody.append(form);
     formCard.append(formHeader, cardBody);
     grid.append(cardFlush, formCard);
 
     stack.append(breadcrumbs, header, grid);
+
+    showChildren(cardFlush, badge);
+    initChildrenForm(form, cardFlush, badge, errorMessage);
 
     return stack;
 }
@@ -165,4 +171,20 @@ async function showChildren(card, badge) {
     card.append(renderChildren(children));
 }
 
-async function initChildrenForm(form, card, )
+function initChildrenForm(form, card, countBadge, errorMessage) {
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        errorMessage.hidden = true;
+
+        const data = Object.fromEntries(new FormData(form));
+
+        try {
+            await createChild(data);
+            form.reset();
+            showChildren(card, countBadge);
+        } catch (error) {
+            errorMessage.textContent = error.message;
+            errorMessage.hidden = false;
+        }
+    });
+}
