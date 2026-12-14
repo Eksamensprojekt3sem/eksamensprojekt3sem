@@ -1,5 +1,6 @@
 package dk.ek.eksamensprojekt.event;
 
+import dk.ek.eksamensprojekt.common.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -39,5 +40,28 @@ class EventControllerTest {
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].type").value("TRAINING"))
                 .andExpect(jsonPath("$[0].title").value("Begyndertræning"));
+    }
+
+    @Test
+    @WithMockUser(roles = "MEMBER")
+    void getByIdReturns200withEvent() throws Exception {
+        EventDetailResponse event = new EventDetailResponse(1L, EventType.TRAINING, 2L, "Begynderhold", "Begyndertræning",
+                null, LocalDateTime.of(2026, 12, 3, 18, 0),
+                null, null, RegistrationMode.PRE_REGISTERED);
+
+        when(service.getById(1L)).thenReturn(event);
+
+        mockMvc.perform(get("/api/events/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    @WithMockUser(roles = "MEMBER")
+    void getByIdUnknownReturns404() throws Exception {
+        when(service.getById(99L)).thenThrow(new NotFoundException("Eventet findes ikke."));
+
+        mockMvc.perform(get("/api/events/99"))
+                .andExpect(status().isNotFound());
     }
 }
