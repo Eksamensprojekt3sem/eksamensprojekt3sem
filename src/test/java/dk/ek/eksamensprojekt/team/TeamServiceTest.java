@@ -543,11 +543,28 @@ class TeamServiceTest {
     }
 
     @Test
-    void getMemberIds_returnsStudentAndInstructors() {
+    void getMemberIds_returnsStudentsAndInstructors() {
         //Arrange
         when(teamRepository.existsById(1L)).thenReturn(true);
         when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of(TeamMembership.create(1L, 10L, TeamRole.STUDENT),
                 TeamMembership.create(1L, 20L, TeamRole.INSTRUCTOR)));
+
+        //Act
+        List<Long> result = teamService.getMemberIds(1L);
+
+        //Assert
+        assertThat(result).containsExactly(10L, 20L);
+    }
+
+    @Test
+    void getMemberIds_unknownTeam_throwsNotFoundException() {
+        //Arrange
+        when(teamRepository.existsById(99L)).thenReturn(false);
+
+        //Act & Assert
+        assertThatThrownBy(() -> teamService.getMemberIds(99L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Holdet findes ikke.");
     }
 
     private MemberInfo mockMember(Long id, String firstName, String lastName) {
