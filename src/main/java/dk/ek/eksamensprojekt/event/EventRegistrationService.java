@@ -6,6 +6,7 @@ import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.MemberApi;
 import dk.ek.eksamensprojekt.member.MemberInfo;
+import dk.ek.eksamensprojekt.team.TeamApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,15 +21,18 @@ class EventRegistrationService {
     private final EventRegistrationRepository registrationRepository;
     private final AccountApi accountApi;
     private final MemberApi memberApi;
+    private final TeamApi teamApi;
 
     EventRegistrationService(EventRepository eventRepository,
                              EventRegistrationRepository registrationRepository,
                              AccountApi accountApi,
-                             MemberApi memberApi) {
+                             MemberApi memberApi,
+                             TeamApi teamApi) {
         this.eventRepository = eventRepository;
         this.registrationRepository = registrationRepository;
         this.accountApi = accountApi;
         this.memberApi = memberApi;
+        this.teamApi = teamApi;
     }
 
     @Transactional
@@ -65,14 +69,7 @@ class EventRegistrationService {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
 
-        if (event.getRegistrationMode() != RegistrationMode.SELF_SIGNUP) {
-            return List.of();
-        }
-
-        List<Long> memberIds = registrationRepository.findByEventId(eventId).stream()
-                .filter(r -> r.getStatus() == EventRegistrationStatus.REGISTERED)
-                .map(EventRegistration::getMemberId)
-                .toList();
+        List<Long> memberIds = getRegisteredMemberIds(eventId, event);
 
         return memberApi.getMembers(memberIds).stream()
                 .map(ParticipantResponse::from)
@@ -85,21 +82,14 @@ class EventRegistrationService {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
 
-        if (event.getRegistrationMode() != RegistrationMode.SELF_SIGNUP) {
+        if (event.getRegistrationMode() == RegistrationMode.INSTRUCTOR_SELECTED) {
             return new MyRegistrationsResponse(false, List.of());
         }
 
         Long accountId = accountApi.getAccountId(callerEmail);
         List<MemberInfo> members = memberApi.getMembersByAccountIds(List.of(accountId));
 
-        List<Long> memberIds = members.stream()
-                .map(MemberInfo::id)
-                .toList();
-
-        List<Long> registeredMemberIds = registrationRepository.findByEventIdAndMemberIdIn(eventId, memberIds)
-                .stream().filter(r -> r.getStatus() == EventRegistrationStatus.REGISTERED)
-                .map(EventRegistration::getMemberId)
-                .toList();
+        List<Long> registeredMemberIds = getRegisteredMemberIds(eventId, event);
 
         List<MyRegistrationsResponse.MemberRegistration> memberRegistrations = members.stream()
                 .map(m -> new MyRegistrationsResponse.MemberRegistration(
@@ -126,5 +116,41 @@ class EventRegistrationService {
         if (!event.isOpenForRegistration(LocalDateTime.now())) {
             throw new InvalidInputException("Tilmeldingen er lukket.");
         }
+    }
+
+    private List<Long> getRegisteredMemberIds(Long eventId, Event event) {
+        if (event.getRegistrationMode() == RegistrationMode.PRE_REGISTERED) {
+            return getPreRegisteredMemberIds(eventId, event);
+        }
+
+        if (event.getRegistrationMode() == RegistrationMode.SELF_SIGNUP) {
+            return registrationRepository.findByEventId(eventId).stream()
+                    .filter(r -> r.getStatus() == EventRegistrationStatus.REGISTERED)
+                    .map(EventRegistration::getMemberId)
+                    .toList();
+        }
+
+        return List.of();
+    }
+
+    private List<Long> getPreRegisteredMemberIds(Long eventId, Event event) {
+        List<Long> allIds;
+        if (event.getTeamId() != null) {
+            allIds = teamApi.getMemberIds(event.getTeamId());
+        } else {
+            allIds = memberApi.getAllMembers().stream()
+                    .map(MemberInfo::id)
+                    .toList();
+        }
+
+        List<Long> cancelledIds;
+        cancelledIds = registrationRepository.findByEventId(eventId).stream()
+                .filter(s -> s.getStatus() == EventRegistrationStatus.CANCELLED)
+                .map(EventRegistration::getMemberId)
+                .toList();
+
+        return allIds.stream()
+                .filter(id -> !cancelledIds.contains(id))
+                .toList();
     }
 }
