@@ -29,7 +29,7 @@ class EventService implements EventApi {
 
         Event event = Event.create(request.type(), request.teamId(), request.title(),
                 request.startsAt(), request.endsAt(), request.registrationMode(),
-                null, null);
+                request.description(), request.registrationDeadline());
         Event saved = repository.save(event);
         return EventResponse.from(saved);
     }
@@ -62,6 +62,19 @@ class EventService implements EventApi {
         return events.stream()
                 .map(EventResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    EventDetailResponse getById(Long id) {
+        Event event = repository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
+
+        String teamName = null;
+        if (event.getTeamId() != null) {
+            teamName = teamApi.getTeam(event.getTeamId()).name();
+        }
+
+        return EventDetailResponse.from(event, teamName);
     }
 
     @Override
