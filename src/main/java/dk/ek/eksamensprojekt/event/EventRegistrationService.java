@@ -6,6 +6,7 @@ import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.MemberApi;
 import dk.ek.eksamensprojekt.member.MemberInfo;
+import dk.ek.eksamensprojekt.team.TeamApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,15 +21,18 @@ class EventRegistrationService {
     private final EventRegistrationRepository registrationRepository;
     private final AccountApi accountApi;
     private final MemberApi memberApi;
+    private final TeamApi teamApi;
 
     EventRegistrationService(EventRepository eventRepository,
                              EventRegistrationRepository registrationRepository,
                              AccountApi accountApi,
-                             MemberApi memberApi) {
+                             MemberApi memberApi,
+                             TeamApi teamApi) {
         this.eventRepository = eventRepository;
         this.registrationRepository = registrationRepository;
         this.accountApi = accountApi;
         this.memberApi = memberApi;
+        this.teamApi = teamApi;
     }
 
     @Transactional
@@ -125,6 +129,15 @@ class EventRegistrationService {
 
         if (!event.isOpenForRegistration(LocalDateTime.now())) {
             throw new InvalidInputException("Tilmeldingen er lukket.");
+        }
+    }
+
+    private List<Long> getPreRegisteredMemberIds(Event event) {
+        List<Long> allIds;
+        if (event.getTeamId() != null) {
+            allIds = teamApi.getMemberIds(event.getId());
+        } else {
+            memberApi.getAllMembers() =
         }
     }
 }
