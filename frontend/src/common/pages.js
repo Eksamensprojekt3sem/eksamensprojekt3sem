@@ -9,6 +9,7 @@ import {TeamDetailPage} from "../team/team-detail-page.js";
 import {TeamPage} from "../team/team-page.js";
 import {GradingPage} from "../grading/grading-page.js";
 import {CheckInNamesPage, CheckInPage} from "../attendance/checkin-page.js";
+import {MemberChildrenPage} from "../member/member-children-page.js";
 
 export function NotFoundPage() {
     const div = document.createElement("div");
@@ -27,6 +28,7 @@ export const pages = [
     {path: "/", label: "Oversigt", icon: "i-home", nav: true, render: HomePage},
     {path: "/login", label: "Log ind", icon: "i-person", nav: false, public: true, render: LoginPage},
     {path: "/members/mine", label: "Min profil", icon: "i-person", nav: true, roles: ["ROLE_MEMBER"], render: () => MemberPage({id: "mine"})},
+    {path: "/children", label: "Mine børn", icon: "i-users", nav: true, roles: ["ROLE_PARENT"], render: MemberChildrenPage},
     {path: "/members/:id/gradings/new", label: "Registrér graduering", icon: "i-user", nav: false, roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"], render: GradingPage},
     {path: "/members/:id", label: "Medlem", icon: "i-user", nav: false, render: MemberPage},
     {path: "/members", label: "Medlemmer", icon: "i-users", nav: true, roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"], render: MemberListPage},
