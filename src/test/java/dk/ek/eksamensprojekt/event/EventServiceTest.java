@@ -3,6 +3,7 @@ package dk.ek.eksamensprojekt.event;
 import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.team.TeamApi;
+import dk.ek.eksamensprojekt.team.TeamInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -174,8 +175,66 @@ class EventServiceTest {
         assertThat(result.title()).isEqualTo("TestTræning");
     }
 
+    @Test
+    void getById_withoutTeam_teamNameisNull() {
+        Event event = Event.create(EventType.TRAINING, null, "TestTræning",
+                LocalDateTime.of(2026, 12, 9, 18, 0),
+                null,
+                RegistrationMode.SELF_SIGNUP, null, null);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(event));
+
+        EventDetailResponse result = eventService.getById(1L);
+
+        assertThat(result.teamName()).isNull();
+        verify(teamApi, never()).getTeam(anyLong());
+    }
+
+    @Test
+    void getById_withTeam_returnsTeamName() {
+        Event event = Event.create(EventType.TRAINING, 2L, "TestTræning",
+                LocalDateTime.of(2026, 12, 9, 18, 0),
+                null,
+                RegistrationMode.SELF_SIGNUP, null, null);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(event));
+
+        when(teamApi.getTeam(2L)).thenReturn(new TeamInfo(2L, "Begynderhold"));
+
+        EventDetailResponse result = eventService.getById(1L);
+
+        assertThat(result.teamName()).isEqualTo("Begynderhold");
+    }
+
+    @Test
+    void getById_missingId_throwsNotFound() {
+        when(repository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> eventService.getById(999L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Eventet findes ikke.");
+    }
+
+    @Test
+    void create_passesDescriptionAndDeadline() {
+        // EventResponse viser ikke beskrivelse og frist, så vi tjekker i stedet
+        // det Event, der bliver sendt til repository.save(...)
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        CreateEventRequest request = new CreateEventRequest(EventType.TRAINING, null, "Træning",
+                LocalDateTime.of(2026, 12, 10, 18, 0), null,
+                RegistrationMode.SELF_SIGNUP, "Husk vandflaske", LocalDateTime.of(2026, 12, 9, 12, 0));
+        // Griber det Event, som save bliver kaldt med
+        ArgumentCaptor<Event> saved = ArgumentCaptor.forClass(Event.class);
+
+        eventService.create(request);
+
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getDescription()).isEqualTo("Husk vandflaske");
+        assertThat(saved.getValue().getRegistrationDeadline()).isEqualTo(LocalDateTime.of(2026, 12, 9, 12, 0));
+    }
+
     private CreateEventRequest request(Long teamId) {
         return new CreateEventRequest(EventType.TRAINING, teamId, "Træning",
-                LocalDateTime.of(2026, 12, 10, 18, 0), null, RegistrationMode.PRE_REGISTERED);
+                LocalDateTime.of(2026, 12, 10, 18, 0), null, RegistrationMode.PRE_REGISTERED, null, null);
     }
 }
