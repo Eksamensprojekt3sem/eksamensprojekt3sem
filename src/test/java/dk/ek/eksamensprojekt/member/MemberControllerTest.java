@@ -1,10 +1,13 @@
 package dk.ek.eksamensprojekt.member;
 
 import dk.ek.eksamensprojekt.common.NotFoundException;
+import dk.ek.eksamensprojekt.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -21,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(MemberController.class)
+@Import(SecurityConfig.class)
 @WithMockUser(username = "parent@example.dk", roles = "PARENT")
 class MemberControllerTest {
 
@@ -91,5 +95,26 @@ class MemberControllerTest {
 
         mockMvc.perform(get("/api/members/1"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "MEMBER")
+    void getChildren_asMember_returns403() throws Exception {
+        mockMvc.perform(get("/api/members/children"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void postChild_asInstructor_returns403() throws Exception {
+        postChild(VALID_BODY)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void getChildren_withoutLogin_returns401() throws Exception {
+        mockMvc.perform(get("/api/members/children"))
+                .andExpect(status().isUnauthorized());
     }
 }

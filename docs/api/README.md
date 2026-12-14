@@ -15,6 +15,8 @@ Adgangsreglerne er samlet ét sted i [`SecurityConfig`](../../src/main/java/dk/e
 | `GET` | `/api/members` | Lister medlemmer, evt. filtreret på navn | `INSTRUCTOR`, `ADMIN` |
 | `GET` | `/api/members/{id}` | Henter ét medlem | Alle roller; `MEMBER` og `PARENT` kun egne |
 | `GET` | `/api/members/mine` | Henter den indloggede brugers eget medlem | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
+| `POST` | `/api/members/children` | Opretter et barn på forældrens konto (starter som 10. kyu) | `PARENT` |
+| `GET` | `/api/members/children` | Lister forældrens børn sorteret efter navn | `PARENT`|
 | `GET` | `/api/events` | Lister events i en måned, evt. filtreret | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
 | `POST` | `/api/events` | Opretter et event | `INSTRUCTOR`, `ADMIN` |
 | `GET` | `/api/members/{memberId}/gradings` | Henter et medlems gradueringshistorik | Alle roller; `MEMBER` og `PARENT` kun egne |
@@ -304,6 +306,54 @@ Henter medlemmet, der hører til den indloggede konto. Bruges af menupunktet "Mi
 | `404 Not Found` | Kontoen har intet medlem |
 
 ---
+
+## `POST /api/members/children`
+
+Opretter et barn og knytter det til den indloggede forælders konto. Barnet starter som `KYU_10`.
+
+**Adgang:** Kun `PARENT`. Andre roller får `403`.
+
+**Request (`application/json`)**
+
+```json
+{
+  "firstName": "Emma",
+  "lastName": "Pedal",
+  "birthDate": "2016-05-01",
+  "address": "Testvej 1",
+  "postalCode": "2500",
+  "city": "Valby",
+  "cpr": null
+}
+```
+
+Felterne har samme krav som `member` i `POST /api/register`. `cpr` er valgfri.
+
+| Status | Betydning |
+|--------|-----------|
+| `201 Created` | Barnet er oprettet. Body er barnet i samme format som `GET /api/members/{id}` |
+| `400 Bad Request` | Ugyldigt input |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | Forkert rolle, eller CSRF-header mangler |
+
+---
+
+## `GET /api/members/children`
+
+Henter den indloggede forælders børn, sorteret efter fornavn og derefter efternavn.
+
+**Adgang:** Kun `PARENT`. Andre roller får `403`.
+
+**Svar:** En liste i samme format som `GET /api/members`.
+
+| Status | Betydning |
+|--------|-----------|
+| `200 OK` | Liste (kan være tom) |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | Forkert rolle |
+
+---
+
 
 ## `GET /api/events`
 
@@ -637,7 +687,6 @@ Eksempelendpoint fra projektets opsætning, som returnerer hilsner fra databasen
 - **Tilmelding og afmelding til events.** `registrationMode` gemmes på eventet, men der er endnu ingen endpoints til at tilmelde sig.
 - **Rediger og slet event**.
 - **Rediger og slet hold.**
-- **Forælder tilknytter børn.** Aftalt med kunden, men ikke bygget.
 - **Fremmøde og nyheder.**
 
 ## Test med curl

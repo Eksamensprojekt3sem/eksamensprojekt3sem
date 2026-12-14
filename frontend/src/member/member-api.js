@@ -1,4 +1,4 @@
-import {getJSON} from "../common/api.js";
+import {getJSON, sendJSON} from "../common/api.js";
 
 // Henter ét medlem: { id, firstName, lastName, beltGrade }
 export function fetchMember(id) {
@@ -18,4 +18,12 @@ export function fetchMembers(name) {
     const url = query ? "/api/members?" + query : "/api/members";
 
     return getJSON(url);
+}
+
+export function fetchChildren() {
+   return getJSON("/api/members/children");
+}
+
+export function createChild(data) {
+    return sendJSON("POST", "/api/members/children", data);
 }
