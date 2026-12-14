@@ -542,6 +542,14 @@ class TeamServiceTest {
         verify(teamMembershipRepository, never()).delete(any());
     }
 
+    @Test
+    void getMemberIds_returnsStudentAndInstructors() {
+        //Arrange
+        when(teamRepository.existsById(1L)).thenReturn(true);
+        when(teamMembershipRepository.findByTeamId(1L)).thenReturn(List.of(TeamMembership.create(1L, 10L, TeamRole.STUDENT),
+                TeamMembership.create(1L, 20L, TeamRole.INSTRUCTOR)));
+    }
+
     private MemberInfo mockMember(Long id, String firstName, String lastName) {
         MemberInfo member = mock(MemberInfo.class);
         lenient().when(member.id()).thenReturn(id);
