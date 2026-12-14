@@ -1,5 +1,6 @@
 import {renderChildren} from "./member-children.js";
 import {createIcon} from "../common/router.js";
+import {fetchChildren} from "./member-api.js";
 
 export function MemberChildrenPage() {
 
@@ -152,3 +153,16 @@ function createField(labelText, name, type, required, maxLength, placeholder) {
 
     return formField;
 }
+
+async function showChildren(card, badge) {
+    const oldList = card.querySelector(".list, .empty");
+    if (oldList) {
+        oldList.remove();
+    }
+
+    const children = await fetchChildren();
+    badge.textContent = children.length;
+    card.append(renderChildren(children));
+}
+
+async function initChildrenForm(form, card, )
