@@ -19,6 +19,7 @@ Adgangsreglerne er samlet ét sted i [`SecurityConfig`](../../src/main/java/dk/e
 | `GET` | `/api/members/children` | Lister forældrens børn sorteret efter navn | `PARENT`|
 | `GET` | `/api/events` | Lister events i en måned, evt. filtreret | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
 | `POST` | `/api/events` | Opretter et event | `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/events/{id}` | Henter ét event med holdets navn | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
 | `GET` | `/api/members/{memberId}/gradings` | Henter et medlems gradueringshistorik | Alle roller; `MEMBER` og `PARENT` kun egne |
 | `POST` | `/api/members/{memberId}/gradings` | Registrerer en graduering og opdaterer evt. bæltegraden | `INSTRUCTOR`, `ADMIN` |
 | `GET` | `/api/teams` | Lister alle hold | Alle der er logget ind |
@@ -419,6 +420,8 @@ Opretter et event.
 | `startsAt` | dato og tid | Påkrævet, fx `2026-12-19T18:00:00` |
 | `endsAt` | dato og tid | Valgfri. Hvis angivet, skal det ligge efter `startsAt` |
 | `registrationMode` | tekst | Påkrævet: `PRE_REGISTERED`, `SELF_SIGNUP` eller `INSTRUCTOR_SELECTED` |
+| `description` | tekst | Valgfri, højst 1000 tegn. En tom eller blank tekst gemmes som `null` | 
+| `registrationDeadline` | dato og tid | Valgfri. Må ikke ligge efter `startsAt` |
 
 **Eksempel**
 
@@ -441,6 +444,35 @@ Opretter et event.
 | `400 Bad Request` | Ugyldigt input, fx tom titel, ukendt type eller `endsAt` før `startsAt` |
 | `401 Unauthorized` | Ikke logget ind |
 | `403 Forbidden` | Forkert rolle, eller CSRF-header mangler |
+
+---
+
+## `GET /api/events/{id}`
+
+Henter ét event med alle detaljer og holdets navn. Bruges af eventsiden.
+
+**Adgang:** `MEMBER`, `PARENT`, `INSTRUCTOR` og `ADMIN`.
+
+**Svar `200 OK`**
+
+```json
+{ "id": 17, "type": "TRAINING", "teamId": 2, "teamName": "Begynderhold", "title": "Begyndertræning", "description": "Husk vandflaske", "startsAt": "2026-12-03T18:00:00", "endsAt": "2026-12-03T19:30:00", "registrationDeadline": null, "registrationMode": "PRE_REGISTERED" }
+```
+
+| Felt | Beskrivelse |
+|------|-------------|
+| `teamName` | Holdets navn. `null` hvis eventet gælder hele klubben |
+| `description` | Beskrivelse, eller `null` |
+| `registrationDeadline` | Sidste frist for tilmelding, eller `null` |
+
+De øvrige felter er de samme som i `GET /api/events`.
+
+| Status | Betydning |
+|--------|-----------|
+| `200 OK` | Eventet |
+| `400 Bad Request` | `id` er ikke et tal |
+| `401 Unauthorized` | Ikke logget ind |
+| `404 Not Found` | Eventet findes ikke |
 
 ---
 
