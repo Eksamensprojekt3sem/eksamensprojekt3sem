@@ -23,7 +23,12 @@ record CreateEventRequest(
         LocalDateTime endsAt,
 
         @NotNull
-        RegistrationMode registrationMode
+        RegistrationMode registrationMode,
 
+        @Size(max = Event.DESCRIPTION_MAX_LENGTH)
+        String description,
+
+        LocalDateTime registrationDeadline
 ) {
+
 }
