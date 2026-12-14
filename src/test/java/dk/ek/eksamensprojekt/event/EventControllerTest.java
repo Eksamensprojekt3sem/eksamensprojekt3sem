@@ -1,9 +1,11 @@
 package dk.ek.eksamensprojekt.event;
 
 import dk.ek.eksamensprojekt.common.NotFoundException;
+import dk.ek.eksamensprojekt.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -17,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(EventController.class)
+@Import(SecurityConfig.class)
 class EventControllerTest {
 
     @Autowired
@@ -63,5 +66,39 @@ class EventControllerTest {
 
         mockMvc.perform(get("/api/events/99"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "MEMBER")
+    void getById_asMember_returns200() throws Exception {
+        mockMvc.perform(get("/api/events/1"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getById_withoutLogin_returns401() throws Exception {
+        mockMvc.perform(get("/api/events/1"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "PARENT")
+    void getById_asParent_returns200() throws Exception {
+        mockMvc.perform(get("/api/events/1"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "INSTRUCTOR")
+    void getById_asInstructor_returns200() throws Exception {
+        mockMvc.perform(get("/api/events/1"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void getById_asAdmin_returns200() throws Exception {
+        mockMvc.perform(get("/api/events/1"))
+                .andExpect(status().isOk());
     }
 }
