@@ -19,6 +19,10 @@ Adgangsreglerne er samlet ét sted i [`SecurityConfig`](../../src/main/java/dk/e
 | `GET` | `/api/members/children` | Lister forældrens børn sorteret efter navn | `PARENT`|
 | `GET` | `/api/events` | Lister events i en måned, evt. filtreret | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
 | `POST` | `/api/events` | Opretter et event | `INSTRUCTOR`, `ADMIN` |
+| `POST` | `/api/events/{eventId}/registrations` | Tilmelder et medlem til et event | Alle roller; kun medlemmer på ens egen konto |
+| `DELETE` | `/api/events/{eventId}/registrations/{memberId}` | Afmelder et medlem fra et event | Alle roller; kun medlemmer på ens egen konto |
+| `GET` | `/api/events/{eventId}/participants` | Lister de tilmeldte til et event | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
+| `GET` | `/api/events/{eventId}/my-registrations` | Viser, hvilke af ens egne medlemmer der er tilmeldt | `MEMBER`, `PARENT`, `INSTRUCTOR`, `ADMIN` |
 | `GET` | `/api/members/{memberId}/gradings` | Henter et medlems gradueringshistorik | Alle roller; `MEMBER` og `PARENT` kun egne |
 | `POST` | `/api/members/{memberId}/gradings` | Registrerer en graduering og opdaterer evt. bæltegraden | `INSTRUCTOR`, `ADMIN` |
 | `GET` | `/api/teams` | Lister alle hold | Alle der er logget ind |
@@ -444,6 +448,83 @@ Opretter et event.
 
 ---
 
+## Tilmelding til events
+
+Kun events med `registrationMode` = `SELF_SIGNUP` kan tilmeldes via disse endpoints. Et medlem kan tilmelde sig, indtil eventet starter, eller indtil eventets tilmeldingsfrist er udløbet, hvis der er en. Afmelder man sig, kan man tilmelde sig igen, så længe tilmeldingen er åben.
+
+Alle fire stier kræver en af rollerne `MEMBER`, `PARENT`, `INSTRUCTOR` eller `ADMIN`.
+
+### `POST /api/events/{eventId}/registrations`
+
+Tilmelder et medlem til et event.
+
+**Adgang:** Alle roller, men `memberId` skal høre til den indloggede konto. En forælder kan tilmelde sine børn og sig selv.
+
+**Request** (`application/json`): `{ "memberId": 5 }` (`memberId` er påkrævet).
+
+| Status | Betydning |
+|--------|-----------|
+| `201 Created` | Medlemmet er tilmeldt. Ingen body |
+| `400 Bad Request` | `memberId` mangler, eventet har ikke selvtilmelding, eller tilmeldingen er lukket |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | CSRF-header mangler |
+| `404 Not Found` | Eventet findes ikke, eller medlemmet findes ikke eller hører ikke til ens egen konto |
+| `409 Conflict` | Medlemmet er allerede tilmeldt |
+
+### `DELETE /api/events/{eventId}/registrations/{memberId}`
+
+Afmelder et medlem fra et event. Samme adgang og tjek som ved tilmelding.
+
+| Status | Betydning |
+|--------|-----------|
+| `204 No Content` | Medlemmet er afmeldt |
+| `400 Bad Request` | Eventet har ikke selvtilmelding, eller tilmeldingen er lukket |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | CSRF-header mangler |
+| `404 Not Found` | Eventet findes ikke, medlemmet findes ikke eller hører ikke til ens egen konto, eller medlemmet er ikke tilmeldt |
+
+### `GET /api/events/{eventId}/participants`
+
+Lister de tilmeldte til et event, sorteret efter visningsnavn. Navnet vises som fornavn og første bogstav i efternavn. Er der ikke selvtilmelding på eventet, er listen tom.
+
+**Svar `200 OK`**
+
+```json
+[
+  { "displayName": "Anna A." },
+  { "displayName": "Peter H." }
+]
+```
+
+| Status | Betydning |
+|--------|-----------|
+| `200 OK` | Liste (kan være tom) |
+| `401 Unauthorized` | Ikke logget ind |
+| `404 Not Found` | Eventet findes ikke |
+
+### `GET /api/events/{eventId}/my-registrations`
+
+Viser alle medlemmer på den indloggede konto og for hvert af dem, om det er tilmeldt eventet. `open` fortæller, om tilmeldingen stadig er åben. Er der ikke selvtilmelding på eventet, er `open` `false`, og `members` er tom.
+
+**Svar `200 OK`**
+
+```json
+{
+  "open": true,
+  "members": [
+    { "memberId": 5, "firstName": "Anna", "lastName": "Andersen", "registered": true }
+  ]
+}
+```
+
+| Status | Betydning |
+|--------|-----------|
+| `200 OK` | Svar som ovenfor |
+| `401 Unauthorized` | Ikke logget ind |
+| `404 Not Found` | Eventet findes ikke |
+
+---
+
 ## `GET /api/members/{memberId}/gradings`
 
 Henter et medlems gradueringshistorik, nyeste først (sorteret på `gradedOn` og derefter `id`, begge faldende). Vises på medlemssiden.
@@ -684,7 +765,7 @@ Eksempelendpoint fra projektets opsætning, som returnerer hilsner fra databasen
 
 ## Ikke endnu implementeret
 
-- **Tilmelding og afmelding til events.** `registrationMode` gemmes på eventet, men der er endnu ingen endpoints til at tilmelde sig.
+- **Tilmelding til events uden selvtilmelding.** `PRE_REGISTERED` og `INSTRUCTOR_SELECTED` kan ikke tilmeldes via API'et.
 - **Rediger og slet event**.
 - **Rediger og slet hold.**
 - **Fremmøde og nyheder.**
