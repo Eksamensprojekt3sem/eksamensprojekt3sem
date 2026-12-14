@@ -69,14 +69,7 @@ class EventRegistrationService {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
 
-        if (event.getRegistrationMode() != RegistrationMode.SELF_SIGNUP) {
-            return List.of();
-        }
-
-        List<Long> memberIds = registrationRepository.findByEventId(eventId).stream()
-                .filter(r -> r.getStatus() == EventRegistrationStatus.REGISTERED)
-                .map(EventRegistration::getMemberId)
-                .toList();
+        List<Long> memberIds = getRegisteredMemberIds(eventId, event);
 
         return memberApi.getMembers(memberIds).stream()
                 .map(ParticipantResponse::from)
@@ -89,21 +82,14 @@ class EventRegistrationService {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
 
-        if (event.getRegistrationMode() != RegistrationMode.SELF_SIGNUP) {
+        if (event.getRegistrationMode() == RegistrationMode.INSTRUCTOR_SELECTED) {
             return new MyRegistrationsResponse(false, List.of());
         }
 
         Long accountId = accountApi.getAccountId(callerEmail);
         List<MemberInfo> members = memberApi.getMembersByAccountIds(List.of(accountId));
 
-        List<Long> memberIds = members.stream()
-                .map(MemberInfo::id)
-                .toList();
-
-        List<Long> registeredMemberIds = registrationRepository.findByEventIdAndMemberIdIn(eventId, memberIds)
-                .stream().filter(r -> r.getStatus() == EventRegistrationStatus.REGISTERED)
-                .map(EventRegistration::getMemberId)
-                .toList();
+        List<Long> registeredMemberIds = getRegisteredMemberIds(eventId, event);
 
         List<MyRegistrationsResponse.MemberRegistration> memberRegistrations = members.stream()
                 .map(m -> new MyRegistrationsResponse.MemberRegistration(
@@ -132,12 +118,39 @@ class EventRegistrationService {
         }
     }
 
-    private List<Long> getPreRegisteredMemberIds(Event event) {
+    private List<Long> getRegisteredMemberIds(Long eventId, Event event) {
+        if (event.getRegistrationMode() == RegistrationMode.PRE_REGISTERED) {
+            return getPreRegisteredMemberIds(eventId, event);
+        }
+
+        if (event.getRegistrationMode() == RegistrationMode.SELF_SIGNUP) {
+            return registrationRepository.findByEventId(eventId).stream()
+                    .filter(r -> r.getStatus() == EventRegistrationStatus.REGISTERED)
+                    .map(EventRegistration::getMemberId)
+                    .toList();
+        }
+
+        return List.of();
+    }
+
+    private List<Long> getPreRegisteredMemberIds(Long eventId, Event event) {
         List<Long> allIds;
         if (event.getTeamId() != null) {
-            allIds = teamApi.getMemberIds(event.getId());
+            allIds = teamApi.getMemberIds(event.getTeamId());
         } else {
-            memberApi.getAllMembers() =
+            allIds = memberApi.getAllMembers().stream()
+                    .map(MemberInfo::id)
+                    .toList();
         }
+
+        List<Long> cancelledIds;
+        cancelledIds = registrationRepository.findByEventId(eventId).stream()
+                .filter(s -> s.getStatus() == EventRegistrationStatus.CANCELLED)
+                .map(EventRegistration::getMemberId)
+                .toList();
+
+        return allIds.stream()
+                .filter(id -> !cancelledIds.contains(id))
+                .toList();
     }
 }

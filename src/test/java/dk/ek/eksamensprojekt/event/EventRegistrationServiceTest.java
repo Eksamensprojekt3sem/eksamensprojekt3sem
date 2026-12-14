@@ -7,6 +7,7 @@ import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.BeltGrade;
 import dk.ek.eksamensprojekt.member.MemberApi;
 import dk.ek.eksamensprojekt.member.MemberInfo;
+import dk.ek.eksamensprojekt.team.TeamApi;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -43,6 +44,9 @@ class EventRegistrationServiceTest {
 
     @Mock
     MemberApi memberApi;
+
+    @Mock
+    TeamApi teamApi;
 
     @InjectMocks
     EventRegistrationService service;
@@ -332,7 +336,7 @@ class EventRegistrationServiceTest {
 
     @Test
     void getParticipants_whenEventIsNotSelfSignup_returnsEmptyList() {
-        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredEvent()));
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(instructorSelectedEvent()));
 
         List<ParticipantResponse> result = service.getParticipants(EVENT_ID);
 
@@ -347,7 +351,7 @@ class EventRegistrationServiceTest {
         when(memberApi.getMembersByAccountIds(List.of(ACCOUNT_ID))).thenReturn(List.of(
                 memberInfo(5L, "Anna", "Jensen"),
                 memberInfo(6L, "Peter", "Jensen")));
-        when(registrationRepository.findByEventIdAndMemberIdIn(EVENT_ID, List.of(5L, 6L)))
+        when(registrationRepository.findByEventId(EVENT_ID))
                 .thenReturn(List.of(EventRegistration.create(EVENT_ID, 5L)));
 
         MyRegistrationsResponse result = service.getMyRegistrations(EVENT_ID, EMAIL);
@@ -378,7 +382,7 @@ class EventRegistrationServiceTest {
 
     @Test
     void getMyRegistrations_whenEventIsNotSelfSignup_returnsClosedAndNoMembers() {
-        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredEvent()));
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(instructorSelectedEvent()));
 
         MyRegistrationsResponse result = service.getMyRegistrations(EVENT_ID, EMAIL);
 
@@ -394,5 +398,79 @@ class EventRegistrationServiceTest {
         assertThatThrownBy(() -> service.getMyRegistrations(EVENT_ID, EMAIL))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Eventet findes ikke.");
+    }
+
+    @Test
+    void getParticipants_preRegisteredWithTeam_includesStudentAndInstructor() {
+        //Arrange
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(5L, 6L));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of());
+        when(memberApi.getMembers(List.of(5L, 6L))).thenReturn(List.of(memberInfo(5L, "Anna", "Jensen"),
+                memberInfo(6L, "Peter", "Jensen")));
+
+        //Act
+        List<ParticipantResponse> result = service.getParticipants(EVENT_ID);
+
+        //Assert
+        assertThat(result).extracting(ParticipantResponse::displayName).containsExactly("Anna J.", "Peter J.");
+    }
+
+    @Test
+    void getParticipants_preRegisteredWithoutTeam_includesAllMembers() {
+        //Arrange
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(null)));
+        when(memberApi.getAllMembers()).thenReturn(List.of(memberInfo(5L, "Anna", "Jensen"), memberInfo(6L, "Peter", "Jensen")));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of());
+        when(memberApi.getMembers(List.of(5L, 6L))).thenReturn(List.of(memberInfo(5L, "Anna", "Jensen"),
+                memberInfo(6L, "Peter", "Jensen")));
+
+        //Act
+        List<ParticipantResponse> result = service.getParticipants(EVENT_ID);
+
+        //Assert
+        assertThat(result).extracting(ParticipantResponse::displayName).containsExactly("Anna J.", "Peter J.");
+    }
+
+    @Test
+    void getParticipants_preRegistered_cancelledMemberIsNotIncluded() {
+        //Arrange
+        EventRegistration cancelled = EventRegistration.create(EVENT_ID, 6L);
+        cancelled.cancel();
+
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(5L, 6L));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of(cancelled));
+        when(memberApi.getMembers(List.of(5L))).thenReturn(List.of(memberInfo(5L, "Anna", "Jensen")));
+
+        //Act
+        List<ParticipantResponse> result = service.getParticipants(EVENT_ID);
+
+        //Assert
+        assertThat(result).extracting(ParticipantResponse::displayName).containsExactly("Anna J.");
+    }
+
+    @Test
+    void getParticipants_preRegistered_newTeamMemberIsIncluded() {
+        //Arrange
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(5L, 7L));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of());
+        when(memberApi.getMembers(List.of(5L, 7L))).thenReturn(List.of(memberInfo(5L, "Anna", "Jensen"),
+                memberInfo(7L, "Emma", "Pedal")));
+
+        //Act
+        List<ParticipantResponse> result = service.getParticipants(EVENT_ID);
+
+        //Assert
+        assertThat(result).extracting(ParticipantResponse::displayName).containsExactly("Anna J.", "Emma P.");
+    }
+
+    private Event instructorSelectedEvent() {
+        return Event.create(EventType.TRAINING, null, "Træning", LocalDateTime.now().plusDays(2), null, RegistrationMode.INSTRUCTOR_SELECTED, null, null);
+    }
+
+    private Event preRegisteredTeamEvent(Long teamId) {
+        return Event.create(EventType.TRAINING, teamId, "Træning", LocalDateTime.now().plusDays(2), null, RegistrationMode.PRE_REGISTERED, null, null);
     }
 }
