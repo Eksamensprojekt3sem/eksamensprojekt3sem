@@ -1,6 +1,7 @@
 package dk.ek.eksamensprojekt.event;
 
 import dk.ek.eksamensprojekt.common.ConflictException;
+import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -209,7 +210,52 @@ class EventRegistrationControllerTest {
     }
 
     @Test
-    void preRegistered_partipantsContainsTeam() throws Exception{
+    void preRegistered_participantsContainsTeam() throws Exception{
         when(service.getParticipants(1L)).thenReturn(List.of(new ParticipantResponse("Anna J."), new ParticipantResponse("Peter J.")));
+        mockMvc.perform(get("/api/events/1/participants")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].displayName").value("Anna J."))
+                .andExpect(jsonPath("$[1].displayName").value("Peter J."));
+
+    }
+
+    @Test
+    void preRegistered_cancelRemovesMember_andCanRegisterAgain() throws Exception {
+        when(service.getParticipants(1L)).thenReturn(
+                List.of(new ParticipantResponse("Peter J.")),
+                List.of(new ParticipantResponse("Anna J."), new ParticipantResponse("Peter J.")));
+
+        cancel().andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/events/1/participants"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+
+        register("{\"memberId\":5}").andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/events/1/participants"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void selfSignup_listIsEmptyUntilMemberRegisters() throws Exception {
+        when(service.getParticipants(1L)).thenReturn(List.of(), List.of(new ParticipantResponse("Anna J.")));
+        mockMvc.perform(get("/api/events/1/participants"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        register("{\"memberId\":5}").andExpect(status().isCreated());
+        mockMvc.perform(get("/api/events/1/participants"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].displayName").value("Anna J."));
+    }
+
+    @Test
+    void instructorSelected_register_returnsBadRequest() throws Exception {
+        doThrow(new InvalidInputException("Instruktøren udvælger deltagerne."))
+                .when(service).register(1L, 5L, "anna@example.dk");
+
+        register("{\"memberId\":5}").andExpect(status().isBadRequest());
+
     }
 }
