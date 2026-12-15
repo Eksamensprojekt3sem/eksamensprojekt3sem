@@ -125,7 +125,7 @@ class EventRegistrationService {
         }
 
         if (event.getRegistrationMode() == RegistrationMode.INSTRUCTOR_SELECTED) {
-            throw new InvalidInputException("Dette event har ikke selvtilmelding.");
+            throw new InvalidInputException("Instruktøren udvælger deltagerne.");
         }
 
         if (!event.isOpenForRegistration(LocalDateTime.now())) {
