@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import java.time.LocalDate;
 
 @Component
 @Order(3)
@@ -38,6 +39,13 @@ class EventInitData implements CommandLineRunner {
         for (int offset = -MONTHS_BACK; offset <= MONTHS_AHEAD; offset++) {
             seedMonth(thisMonth.plusMonths(offset), offset, beginnerTeamId, advancedTeamId);
         }
+
+        LocalDate today = LocalDate.now();
+
+        seed(EventType.TRAINING, advancedTeamId,
+                "Check-in træning", YearMonth.from(today),
+                today.getDayOfMonth(), 17, 0, 90,
+                RegistrationMode.PRE_REGISTERED);
     }
 
     private Long findTeamId(List<TeamInfo> teams, String name) {
