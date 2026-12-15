@@ -148,9 +148,7 @@ class EventRegistrationServiceTest {
 
     @Test
     void register_whenEventIsInstructorSelected_throwsInvalidInputException() {
-        Event instructorSelectedEvent = Event.create(EventType.TRAINING, null, "Graduering",
-                LocalDateTime.now().plusDays(2), null,
-                RegistrationMode.INSTRUCTOR_SELECTED, null, null);
+        Event instructorSelectedEvent = instructorSelectedEvent();
 
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(instructorSelectedEvent));
         when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
@@ -158,7 +156,7 @@ class EventRegistrationServiceTest {
 
         assertThatThrownBy(() -> service.register(EVENT_ID, MEMBER_ID, EMAIL))
                 .isInstanceOf(InvalidInputException.class)
-                .hasMessage("Dette event har ikke selvtilmelding.");
+                .hasMessage("Instruktøren udvælger deltagerne.");
 
         verify(registrationRepository, never()).save(any());
     }
@@ -286,6 +284,21 @@ class EventRegistrationServiceTest {
         assertThatThrownBy(() -> service.cancel(EVENT_ID, MEMBER_ID, EMAIL))
                 .isInstanceOf(InvalidInputException.class)
                 .hasMessage("Tilmeldingen er lukket.");
+    }
+
+    @Test
+    void cancel_whenEventIsInstructorSelected_throwsInvalidInputException() {
+        Event instructorSelectedEvent = instructorSelectedEvent();
+
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(instructorSelectedEvent));
+        when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
+        when(memberApi.isOwnedBy(MEMBER_ID, ACCOUNT_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.cancel(EVENT_ID, MEMBER_ID, EMAIL))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Instruktøren udvælger deltagerne.");
+
+        verify(registrationRepository, never()).save(any());
     }
 
     @Test
