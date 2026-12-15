@@ -207,4 +207,9 @@ class EventRegistrationControllerTest {
         mockMvc.perform(get("/api/events/1/my-registrations").with(anonymous()))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void preRegistered_partipantsContainsTeam() throws Exception{
+        when(service.getParticipants(1L)).thenReturn(List.of(new ParticipantResponse("Anna J."), new ParticipantResponse("Peter J.")));
+    }
 }
