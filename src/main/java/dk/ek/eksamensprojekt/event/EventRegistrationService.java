@@ -37,10 +37,15 @@ class EventRegistrationService {
 
     @Transactional
     void register(Long eventId, Long memberId, String callerEmail) {
-        checkCanChangeRegistration(eventId, memberId, callerEmail);
+       Event event = checkCanChangeRegistration(eventId, memberId, callerEmail);
 
         Optional<EventRegistration> existing =
                 registrationRepository.findByEventIdAndMemberId(eventId, memberId);
+
+        if (event.getRegistrationMode() == RegistrationMode.PRE_REGISTERED) {
+            registerPreRegistered(event, memberId, existing);
+            return;
+        }
 
         if (existing.isEmpty()) {
             registrationRepository.save(EventRegistration.create(eventId, memberId));
@@ -54,7 +59,11 @@ class EventRegistrationService {
 
     @Transactional
     void cancel(Long eventId, Long memberId, String callerEmail) {
-        checkCanChangeRegistration(eventId, memberId, callerEmail);
+       Event event = checkCanChangeRegistration(eventId, memberId, callerEmail);
+
+       if (event.getRegistrationMode() == RegistrationMode.PRE_REGISTERED) {
+           canc
+       }
 
         EventRegistration registration = registrationRepository
                 .findByEventIdAndMemberId(eventId, memberId)
@@ -100,7 +109,7 @@ class EventRegistrationService {
     }
 
     // Hjælpemetode: fælles tjek for tilmelding og afmelding (event, ejerskab, selvtilmelding, åben tilmelding)
-    private void checkCanChangeRegistration(Long eventId, Long memberId, String callerEmail) {
+    private Event checkCanChangeRegistration(Long eventId, Long memberId, String callerEmail) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
 
@@ -109,13 +118,14 @@ class EventRegistrationService {
             throw new NotFoundException("Medlemmet findes ikke.");
         }
 
-        if (event.getRegistrationMode() != RegistrationMode.SELF_SIGNUP) {
+        if (event.getRegistrationMode() == RegistrationMode.INSTRUCTOR_SELECTED) {
             throw new InvalidInputException("Dette event har ikke selvtilmelding.");
         }
 
         if (!event.isOpenForRegistration(LocalDateTime.now())) {
             throw new InvalidInputException("Tilmeldingen er lukket.");
         }
+        return event;
     }
 
     private List<Long> getRegisteredMemberIds(Long eventId, Event event) {
@@ -134,14 +144,7 @@ class EventRegistrationService {
     }
 
     private List<Long> getPreRegisteredMemberIds(Long eventId, Event event) {
-        List<Long> allIds;
-        if (event.getTeamId() != null) {
-            allIds = teamApi.getMemberIds(event.getTeamId());
-        } else {
-            allIds = memberApi.getAllMembers().stream()
-                    .map(MemberInfo::id)
-                    .toList();
-        }
+        List<Long> allIds = getEligibleMemberIds(event);
 
         List<Long> cancelledIds;
         cancelledIds = registrationRepository.findByEventId(eventId).stream()
@@ -153,4 +156,31 @@ class EventRegistrationService {
                 .filter(id -> !cancelledIds.contains(id))
                 .toList();
     }
+
+    private List<Long> getEligibleMemberIds(Event event) {
+        List<Long> allIds;
+        if (event.getTeamId() != null) {
+            allIds = teamApi.getMemberIds(event.getTeamId());
+        } else {
+            allIds = memberApi.getAllMembers().stream()
+                    .map(MemberInfo::id)
+                    .toList();
+        }
+        return allIds;
+    }
+
+    private void registerPreRegistered(Event event, Long memberId, Optional<EventRegistration> existing) {
+        if (!getEligibleMemberIds(event).contains(memberId)) {
+            throw new InvalidInputException("Du er ikke tilmeldt dette event.");
+        }
+
+        if (existing.isPresent() && existing.get().getStatus().equals(EventRegistrationStatus.CANCELLED)) {
+            existing.get().register();
+            return;
+        }
+
+        throw new ConflictException("Du er allerede tilmeldt.");
+    }
+
+    private void cancelPreRegisdt
 }
