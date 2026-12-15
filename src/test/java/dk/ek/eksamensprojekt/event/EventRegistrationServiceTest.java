@@ -133,18 +133,15 @@ class EventRegistrationServiceTest {
     }
 
     @Test
-    void register_whenEventIsPreRegistered_throwsInvalidInputException() {
-        Event preRegisteredEvent = Event.create(EventType.TRAINING, null, "Træning",
-                LocalDateTime.now().plusDays(2), null,
-                RegistrationMode.PRE_REGISTERED, null, null);
-
-        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredEvent));
+    void register_preRegistered_memberNotOnTeam_throwsInvalidInputException() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));  // ← 1
         when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
         when(memberApi.isOwnedBy(MEMBER_ID, ACCOUNT_ID)).thenReturn(true);
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(99L));                                         // ← 2
 
         assertThatThrownBy(() -> service.register(EVENT_ID, MEMBER_ID, EMAIL))
                 .isInstanceOf(InvalidInputException.class)
-                .hasMessage("Dette event har ikke selvtilmelding.");
+                .hasMessage("Du er ikke tilmeldt dette event.");                                       // ← 3
 
         verify(registrationRepository, never()).save(any());
     }
@@ -530,6 +527,59 @@ class EventRegistrationServiceTest {
         assertThat(result).isEmpty();
         verifyNoInteractions(registrationRepository);
     }
+
+    @Test
+    void cancel_preRegistered_withoutRow_SavesCancelledRow() {
+        //Arrange
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));
+        when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
+        when(memberApi.isOwnedBy(MEMBER_ID, ACCOUNT_ID)).thenReturn(true);
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(MEMBER_ID));
+
+        //Act
+        service.cancel(EVENT_ID, MEMBER_ID, EMAIL);
+
+        //Assert
+        ArgumentCaptor<EventRegistration> captor = ArgumentCaptor.forClass(EventRegistration.class);
+        verify(registrationRepository).save(captor.capture());
+        assertThat(captor.getValue().getStatus()).isEqualTo(EventRegistrationStatus.CANCELLED);
+    }
+
+    @Test
+    void register_preRegistered_afterCancelling_setsRegistered() {
+        //Arrange
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));
+        when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
+        when(memberApi.isOwnedBy(MEMBER_ID, ACCOUNT_ID)).thenReturn(true);
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(MEMBER_ID));
+        EventRegistration row = EventRegistration.create(EVENT_ID, MEMBER_ID);
+        row.cancel();
+        when(registrationRepository.findByEventIdAndMemberId(EVENT_ID, MEMBER_ID)).thenReturn(Optional.of(row));
+
+        //Act
+        service.register(EVENT_ID, MEMBER_ID, EMAIL);
+
+        //Assert
+        assertThat(row.getStatus()).isEqualTo(EventRegistrationStatus.REGISTERED);
+    }
+
+    @Test
+    void cancel_preRegistered_whenAlreadyCancelled_throwsNotFoundException() {
+        //Arrange
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));
+        when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
+        when(memberApi.isOwnedBy(MEMBER_ID, ACCOUNT_ID)).thenReturn(true);
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(MEMBER_ID));
+        EventRegistration row = EventRegistration.create(EVENT_ID, MEMBER_ID);
+        row.cancel();
+        when(registrationRepository.findByEventIdAndMemberId(EVENT_ID, MEMBER_ID)).thenReturn(Optional.of(row));
+
+        //Act & Assert
+        assertThatThrownBy(() -> service.cancel(EVENT_ID, MEMBER_ID, EMAIL))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Du er ikke tilmeldt.");
+    }
+
 
     @Test
     void getParticipantMemberIds_unknownEvent_throwsNotFoundException() {
