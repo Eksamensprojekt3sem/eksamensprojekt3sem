@@ -80,10 +80,30 @@ export function initEventCreateForm(form, eventAlert) {
             teamId = Number(data.teamId);
         }
 
+        let description = null;
+        if (data.description) {
+            description = data.description;
+        }
+
+        let registrationDeadline = null;
+        if (data.registrationDeadline) {
+            registrationDeadline = data.registrationDeadline;
+        }
+
         setLoading(true);
 
         try {
-            await createEvent(data.type, teamId, data.title, startsAt, endsAt, data.registrationMode);
+            const newEvent = {
+                type: data.type,
+                teamId: teamId,
+                title: data.title,
+                startsAt: startsAt,
+                endsAt: endsAt,
+                registrationMode: data.registrationMode,
+                description: description,
+                registrationDeadline: registrationDeadline,
+            };
+            await createEvent(newEvent);
             router.navigate("/events");
         } catch (error) {
             setLoading(false);

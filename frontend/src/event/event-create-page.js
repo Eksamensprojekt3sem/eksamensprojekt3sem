@@ -36,6 +36,11 @@ const TIME_FIELDS = [
     {kind: "input", name: "endTime", id: "event-end-time", label: "Til (valgfri)", type: "time", required: false},
 ];
 
+const EXTRA_FIELDS = [
+    {kind: "textarea", name: "description", id: "event-description", label: "Beskrivelse (valgfri)", maxLength: 1000, required: false},
+    {kind: "input", name: "registrationDeadline", id: "event-registration-deadline", label: "Tilmeldingsfrist (valgfri)", type: "datetime-local", required: false},
+];
+
 const REGISTRATION_FIELD =
     {
         kind: "radio",
@@ -86,12 +91,18 @@ function buildField(field) {
             element.text = option.text;
             control.append(element);
         }
+    } else if (field.kind === "textarea") {
+        control = document.createElement("textarea");
+        control.className = "textarea";
     } else {
         control = document.createElement("input");
         control.className = "input";
         control.type = field.type;
     }
     control.id = field.id;
+    if (field.maxLength) {
+        control.maxLength = field.maxLength;
+    }
     control.name = field.name;
     control.required = required;
     control.disabled = field.disabled ?? false;
@@ -209,8 +220,11 @@ export function EventCreatePage() {
     goBack.setAttribute("data-navigo", "");
     goBack.textContent = "← Tilbage til kalender";
 
+    const pageHeader = document.createElement("header");
+    pageHeader.className = "page-header";
     const h1 = document.createElement("h1");
     h1.textContent = "Opret event";
+    pageHeader.append(h1);
 
     const form = document.createElement("form");
     form.className = "card event-create-form";
@@ -226,7 +240,7 @@ export function EventCreatePage() {
     const body = document.createElement("div");
     body.className = "card__body stack";
     const eventAlert = buildAlert("Kunne ikke oprette event", "Noget gik galt. Prøv igen.");
-    body.append(eventAlert.box, ...MAIN_FIELDS.map(buildField), buildTimeRow(), buildRegistrationField());
+    body.append(eventAlert.box, ...MAIN_FIELDS.map(buildField), buildTimeRow(), buildField(EXTRA_FIELDS[0]), buildRegistrationField(), buildField(EXTRA_FIELDS[1]));
 
     const dateInput = body.querySelector("#event-date");
     const startInput = body.querySelector("#event-start-time");
@@ -254,7 +268,7 @@ export function EventCreatePage() {
     loadTeamOptions(teamSelect);
 
     form.append(header, body, buildFooter());
-    section.append(goBack, h1, form);
+    section.append(goBack, pageHeader, form);
     initEventCreateForm(form, eventAlert);
     return section;
 }
