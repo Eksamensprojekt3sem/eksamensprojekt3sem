@@ -14,10 +14,12 @@ import java.util.List;
 class EventService implements EventApi {
 
     private final EventRepository repository;
+    private final EventRegistrationService eventRegistrationService;
     private final TeamApi teamApi;
 
-    EventService(EventRepository repository, TeamApi teamApi) {
+    EventService(EventRepository repository, EventRegistrationService eventRegistrationService, TeamApi teamApi) {
         this.repository = repository;
+        this.eventRegistrationService = eventRegistrationService;
         this.teamApi = teamApi;
     }
 
@@ -89,5 +91,11 @@ class EventService implements EventApi {
         return repository.findByStartsAtBetweenOrderByStartsAt(date.atStartOfDay(), date.atTime(23, 59, 59)).stream()
                 .map(EventInfo::from)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> getParticipantMemberIds(Long eventId) {
+        return eventRegistrationService.getParticipantMemberIds(eventId);
     }
 }
