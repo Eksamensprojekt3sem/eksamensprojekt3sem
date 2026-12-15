@@ -1,6 +1,6 @@
 package dk.ek.eksamensprojekt.event;
 
-enum EventType {
+public enum EventType {
     TRAINING,
     GATHERING,
     TOURNAMENT,
