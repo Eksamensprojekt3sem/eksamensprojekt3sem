@@ -10,6 +10,7 @@ import {TeamPage} from "../team/team-page.js";
 import {GradingPage} from "../grading/grading-page.js";
 import {CheckInNamesPage, CheckInPage} from "../attendance/checkin-page.js";
 import {MemberChildrenPage} from "../member/member-children-page.js";
+import {renderMyRegistration, renderParticipants} from "../event/event-registration.js";
 
 export function NotFoundPage() {
     const div = document.createElement("div");
@@ -20,6 +21,31 @@ export function NotFoundPage() {
     a.textContent = "Gå til forsiden";
     a.setAttribute("data-navigo", "");
     div.append(h1, a);
+    return div;
+}
+
+// MIDLERTIDIG: slettes igen i næste task
+function EventRegistrationPreview() {
+    const div = document.createElement("div");
+    div.className = "stack stack--lg";
+
+    const event = {id: 1, startsAt: "2026-12-20T17:00:00", registrationDeadline: "2026-12-19T20:00:00"};
+
+    div.append(
+        // åben: to børn, ét tilmeldt og ét ikke
+        renderMyRegistration(event, {open: true, members: [
+                {memberId: 1, firstName: "Emil", lastName: "Holm", registered: true},
+                {memberId: 2, firstName: "Ida", lastName: "Holm", registered: false}
+            ]}),
+        // låst
+        renderMyRegistration(event, {open: false, members: [
+                {memberId: 3, firstName: "Mads", lastName: "Andersen", registered: true}
+            ]}),
+        // deltagere, med liste og tom
+        renderParticipants([{displayName: "Emil H."}, {displayName: "Emma J."}, {displayName: "Mads A."}]),
+        renderParticipants([])
+    );
+
     return div;
 }
 
@@ -35,6 +61,7 @@ export const pages = [
     {path: "/register", label: "Opret konto", icon: "i-user", nav: false, public: true, render: RegisterPage},
     {path: "/events", label: "Kalender", icon: "i-calendar", nav: true, render: EventCalendarPage},
     {path: "/events/new", label: "Opret event", icon: "i-plus", nav: false, roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"], render: EventCreatePage},
+    {path: "/events/preview", label: "Preview", icon: "i-calendar", nav: false, render: EventRegistrationPreview}, // MIDLERTIDIG slettes i næste task
     {path: "/teams", label: "Hold", icon: "i-users", nav: true, render: TeamPage},
     {path: "/teams/:id", label: "Hold", icon: "i-users", nav: false, render: TeamDetailPage},
     {path: "/checkin", label: "Tjek ind", icon: "i-home", nav: false, roles: ["ROLE_TABLET"], render: CheckInPage},

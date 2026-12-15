@@ -76,10 +76,7 @@ class EventRegistrationService {
 
     @Transactional(readOnly = true)
     List<ParticipantResponse> getParticipants(Long eventId){
-        Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
-
-        List<Long> memberIds = getRegisteredMemberIds(eventId, event);
+        List<Long> memberIds = getParticipantMemberIds(eventId);
 
         return memberApi.getMembers(memberIds).stream()
                 .map(ParticipantResponse::from)
@@ -107,6 +104,14 @@ class EventRegistrationService {
                 .toList();
 
         return new MyRegistrationsResponse(event.isOpenForRegistration(LocalDateTime.now()), memberRegistrations);
+    }
+
+    @Transactional(readOnly = true)
+    List<Long> getParticipantMemberIds(Long eventId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new NotFoundException("Eventet findes ikke."));
+
+        return getRegisteredMemberIds(eventId, event);
     }
 
     // Hjælpemetode: fælles tjek for tilmelding og afmelding (event, ejerskab, selvtilmelding, åben tilmelding)
