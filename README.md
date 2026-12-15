@@ -80,6 +80,29 @@ Ved første opstart oprettes disse konti. Adgangskoderne er dem, du selv satte i
 
 Der oprettes også ti testmedlemmer, bl.a. børn knyttet til de to forældrekonti, samt fire hold, events omkring den aktuelle måned og et par gradueringer.
 
+### Test af check-in
+
+Ved opstart oprettes en træning med titlen "Check-in træning"
+på holdet Øvede på dagens dato fra kl. 17:00 til 18:30.
+
+Holdet har Peter Hansen og Oliver Jensen som elever i seed-data.
+
+Log ind med tablet-kontoen (`tablet@example.dk`) og adgangskoden
+fra `SEED_TABLET_PASSWORD` i `.env`.
+
+Check-in kan kun testes inden for check-in-vinduet:
+
+- Åbner kl. 16:30 (30 minutter før træningens start).
+- Lukker kl. 19:00 (30 minutter efter træningens slut).
+
+Hvis check-in testes uden for dette tidsrum, kan en instruktør
+eller admin oprette en træning på et hold med elever via
+opret-formularen med et starttidspunkt, der ligger om lidt.
+
+Seed-data springer events over, hvis de allerede findes.
+Start eventuelt med en ren udviklingsdatabase for at teste
+initialiseringen fra bunden.
+
 ### Kør tests
 
 ```bash
