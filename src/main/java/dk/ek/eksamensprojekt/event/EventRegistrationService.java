@@ -62,7 +62,8 @@ class EventRegistrationService {
        Event event = checkCanChangeRegistration(eventId, memberId, callerEmail);
 
        if (event.getRegistrationMode() == RegistrationMode.PRE_REGISTERED) {
-           canc
+           cancelPreRegistered(eventId, event, memberId);
+           return;
        }
 
         EventRegistration registration = registrationRepository
@@ -182,5 +183,24 @@ class EventRegistrationService {
         throw new ConflictException("Du er allerede tilmeldt.");
     }
 
-    private void cancelPreRegisdt
+    private void cancelPreRegistered(Long eventId, Event event, Long memberId) {
+        if (!getEligibleMemberIds(event).contains(memberId)) {
+            throw new InvalidInputException("Du er ikke tilmeldt dette event.");
+        }
+
+        Optional<EventRegistration> existing = registrationRepository.findByEventIdAndMemberId(eventId, memberId);
+
+        if (existing.isEmpty()) {
+            EventRegistration registration = EventRegistration.create(eventId, memberId);
+            registration.cancel();
+            registrationRepository.save(registration);
+            return;
+        }
+
+        if (existing.get().getStatus().equals(EventRegistrationStatus.CANCELLED)) {
+            throw new NotFoundException("Du er ikke tilmeldt.");
+        }
+
+        existing.get().cancel();
+    }
 }

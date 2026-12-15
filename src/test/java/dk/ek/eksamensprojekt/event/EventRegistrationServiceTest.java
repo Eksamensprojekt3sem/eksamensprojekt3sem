@@ -125,18 +125,15 @@ class EventRegistrationServiceTest {
     }
 
     @Test
-    void register_whenEventIsPreRegistered_throwsInvalidInputException() {
-        Event preRegisteredEvent = Event.create(EventType.TRAINING, null, "Træning",
-                LocalDateTime.now().plusDays(2), null,
-                RegistrationMode.PRE_REGISTERED, null, null);
-
-        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredEvent));
+    void register_preRegistered_memberNotOnTeam_throwsInvalidInputException() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));  // ← 1
         when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
         when(memberApi.isOwnedBy(MEMBER_ID, ACCOUNT_ID)).thenReturn(true);
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(99L));                                         // ← 2
 
         assertThatThrownBy(() -> service.register(EVENT_ID, MEMBER_ID, EMAIL))
                 .isInstanceOf(InvalidInputException.class)
-                .hasMessage("Dette event har ikke selvtilmelding.");
+                .hasMessage("Du er ikke tilmeldt dette event.");                                       // ← 3
 
         verify(registrationRepository, never()).save(any());
     }
@@ -464,6 +461,18 @@ class EventRegistrationServiceTest {
 
         //Assert
         assertThat(result).extracting(ParticipantResponse::displayName).containsExactly("Anna J.", "Emma P.");
+    }
+
+    @Test
+    void cancel_preRegistered_withoutRow_SavesCancelledRow() {
+        //Arrange
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));
+        when(accountApi.getAccountId(EMAIL)).thenReturn(ACCOUNT_ID);
+        when(memberApi.isOwnedBy(MEMBER_ID, ACCOUNT_ID)).thenReturn(true);
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(MEMBER_ID));
+
+        //Act
+        Optional<EventRegistration> result = service.cancel();
     }
 
     private Event instructorSelectedEvent() {
