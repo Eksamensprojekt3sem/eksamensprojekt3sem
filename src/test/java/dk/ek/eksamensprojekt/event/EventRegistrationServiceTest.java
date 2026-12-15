@@ -67,6 +67,14 @@ class EventRegistrationServiceTest {
                 RegistrationMode.PRE_REGISTERED, null, null);
     }
 
+    private Event instructorSelectedEvent() {
+        return Event.create(EventType.TRAINING, null, "Træning", LocalDateTime.now().plusDays(2), null, RegistrationMode.INSTRUCTOR_SELECTED, null, null);
+    }
+
+    private Event preRegisteredTeamEvent(Long teamId) {
+        return Event.create(EventType.TRAINING, teamId, "Træning", LocalDateTime.now().plusDays(2), null, RegistrationMode.PRE_REGISTERED, null, null);
+    }
+
     @Test
     void register_firstTime_savesRegisteredRegistration() {
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(selfSignupEvent()));
@@ -466,11 +474,69 @@ class EventRegistrationServiceTest {
         assertThat(result).extracting(ParticipantResponse::displayName).containsExactly("Anna J.", "Emma P.");
     }
 
-    private Event instructorSelectedEvent() {
-        return Event.create(EventType.TRAINING, null, "Træning", LocalDateTime.now().plusDays(2), null, RegistrationMode.INSTRUCTOR_SELECTED, null, null);
+    @Test
+    void getParticipantMemberIds_preRegisteredWithTeam_returnsTeamMemberIds() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(preRegisteredTeamEvent(3L)));
+        when(teamApi.getMemberIds(3L)).thenReturn(List.of(5L, 6L));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of());
+
+
+        List<Long> result = service.getParticipantMemberIds(EVENT_ID);
+
+
+        assertThat(result).containsExactly(5L, 6L);
     }
 
-    private Event preRegisteredTeamEvent(Long teamId) {
-        return Event.create(EventType.TRAINING, teamId, "Træning", LocalDateTime.now().plusDays(2), null, RegistrationMode.PRE_REGISTERED, null, null);
+    @Test
+    void getParticipantMemberIds_selfSignup_returnsRegisteredMemberIds() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(selfSignupEvent()));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of(
+                EventRegistration.create(EVENT_ID, 5L),
+                EventRegistration.create(EVENT_ID, 6L)));
+
+
+        List<Long> result = service.getParticipantMemberIds(EVENT_ID);
+
+
+        assertThat(result).containsExactly(5L, 6L);
+    }
+
+    @Test
+    void getParticipantMemberIds_cancelledMember_isNotIncluded() {
+        EventRegistration cancelled = EventRegistration.create(EVENT_ID, 6L);
+        cancelled.cancel();
+
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(selfSignupEvent()));
+        when(registrationRepository.findByEventId(EVENT_ID)).thenReturn(List.of(
+                EventRegistration.create(EVENT_ID, 5L),
+                cancelled
+        ));
+
+
+        List<Long> result = service.getParticipantMemberIds(EVENT_ID);
+
+
+        assertThat(result).containsExactly(5L);
+    }
+
+    @Test
+    void getParticipantMemberIds_instructorSelected_returnsEmptyList() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(instructorSelectedEvent()));
+
+
+        List<Long> result = service.getParticipantMemberIds(EVENT_ID);
+
+
+        assertThat(result).isEmpty();
+        verifyNoInteractions(registrationRepository);
+    }
+
+    @Test
+    void getParticipantMemberIds_unknownEvent_throwsNotFoundException() {
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getParticipantMemberIds(EVENT_ID))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Eventet findes ikke.");
     }
 }
