@@ -66,6 +66,6 @@ export const pages = [
     {path: "/events/:id", label: "Event", icon: "i-calendar", nav: false, render: EventPage},
     {path: "/teams", label: "Hold", icon: "i-users", nav: true, render: TeamPage},
     {path: "/teams/:id", label: "Hold", icon: "i-users", nav: false, render: TeamDetailPage},
-    {path: "/checkin", label: "Tjek ind", icon: "i-home", nav: false, roles: ["ROLE_TABLET"], render: CheckInPage},
-    {path: "/checkin/1", label: "Tjek ind", icon: "i-check", nav: false, roles: ["ROLE_TABLET"], render: CheckInNamesPage},
+    {path: "/checkin", label: "Tjek ind", icon: "i-check", nav: false, roles: ["ROLE_TABLET"], render: CheckInPage},
+    {path: "/checkin/:id", label: "Tjek ind", icon: "i-check", nav: false, roles: ["ROLE_TABLET"], render: CheckInNamesPage},
 ];
