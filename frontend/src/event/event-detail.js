@@ -71,7 +71,11 @@ function createPageTop(event) {
     badge.className = "badge status--info";
     badge.textContent = formatEventType(event.type);
 
-    header.append(heading, badge);
+    const titleRow = document.createElement("div");
+    titleRow.className = "event-title-row";
+    titleRow.append(heading, badge);
+
+    header.append(titleRow);
 
     const backLink = createBackLink();
 
@@ -99,9 +103,9 @@ function createInfoCard(event) {
     list.className = "meta-list";
 
     // Tidspunkt: start, og "- slut" hvis der er et sluttidspunkt
-    let time = event.startsAt;
+    let time = formatDateTime(event.startsAt);
     if (event.endsAt) {
-        time = event.startsAt + " - " + event.endsAt;
+        time = formatDateTime(event.startsAt) + " - " + formatTime(event.endsAt);
     }
     list.append(createInfoRow("Tidspunkt", time));
 
@@ -116,7 +120,7 @@ function createInfoCard(event) {
 
     // Tilmeldingsfrist: kun hvis den findes
     if (event.registrationDeadline) {
-        list.append(createInfoRow("Tilmeldingsfrist", event.registrationDeadline));
+        list.append(createInfoRow("Tilmeldingsfrist", formatDateTime(event.registrationDeadline)));
     }
 
     body.append(list);
@@ -152,4 +156,14 @@ function createBackLink() {
     backLink.setAttribute("data-navigo", "");
     backLink.append(createIcon("i-arrow-left"), "Tilbage til kalender");
     return backLink;
+}
+
+function formatDateTime(value) {
+    return new Date(value).toLocaleString("da-DK", {
+        weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"
+    });
+}
+
+function formatTime(value) {
+    return new Date(value).toLocaleString("da-DK", {hour: "2-digit", minute: "2-digit"});
 }
