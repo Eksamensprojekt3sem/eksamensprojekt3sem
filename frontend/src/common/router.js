@@ -121,8 +121,13 @@ function allowed(page) {
         return false;
     }
 
+    if (isTablet(getUser()) && !page.path.startsWith("/checkin")) {
+        router.navigate("/checkin");
+        return false;
+    }
+
     if (getUser() && page.path === "/login") {
-        router.navigate("/");
+        router.navigate(homePath(getUser()));
         return false;
     }
 
@@ -136,6 +141,14 @@ function allowed(page) {
     return true;
 }
 
+export function isTablet(user) {
+    return Boolean(user?.roles.includes("ROLE_TABLET"));
+}
+
+export function homePath(user) {
+    return isTablet(user) ? "/checkin" : "/";
+}
+
 // En rute for hver side i listen. Vagten tjekker, før siden vises
 for (const page of pages) {
     router.on(page.path, ({data}) => {
@@ -147,7 +160,11 @@ for (const page of pages) {
 
 // Adresser, der ikke findes, viser "Siden findes ikke". Uden login går man til login i stedet
 router.notFound(() => {
-    if (getUser()) {
+    const user = getUser();
+
+    if (isTablet(user)) {
+        router.navigate("/checkin");
+    } else if (user) {
         render(NotFoundPage);
     } else {
         router.navigate("/login");

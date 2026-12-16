@@ -1,9 +1,31 @@
-import {enterAuthLayout} from "../auth/login-page.js";
-import {createTiles, createNamesHeader, createNames, createHelp, createFooter, showPick, hidePick, createConfirmation} from "./checkin.js";
+import {buildAlert, enterAuthLayout} from "../auth/login-page.js";
+import {createTiles, createNamesHeader, createNames, createHelp, createFooter, showPick, hidePick, createConfirmation, createBackLink} from "./checkin.js";
+import {fetchCheckInEvents, fetchCheckInMembers, checkIn} from "./attendance-api.js";
 import {router} from "../common/router.js";
 
+// Hvor tit listerne hentes igen. Så opdateres et vindue, der åbner eller lukker, uden at nogen rører tabletten
+const REFRESH_SECONDS = 60;
+
+// Kører load hvert minut, til elementet ikke er på siden mere
+function refreshEveryMinutes(element, load) {
+    const timer = setInterval(() => {
+        if(!element.isConnected) {
+            clearInterval(timer);
+            return;
+        }
+
+        load();
+    }, REFRESH_SECONDS * 1000);
+}
+
+function createError(message) {
+    const alert = buildAlert("Noget gik galt", message);
+    alert.box.hidden = false;
+    return alert.box;
+}
+
 // Skærmen hvor man kan se dagens træninger
-export function CheckInPage() {
+export async function CheckInPage() {
     enterAuthLayout();
 
     const title = document.createElement("h1");
@@ -13,63 +35,137 @@ export function CheckInPage() {
     lead.className = "checkin-lead";
     lead.textContent = "Tjek ind er åbent fra 30 minutter før start til 30 minutter efter slut.";
 
+    const content = document.createElement("div");
+
     const main = document.createElement("main");
     main.className = "checkin-main";
-    main.append(title, lead, createTiles());
+    main.append(title, lead, content);
 
     const page = document.createElement("section");
     page.className = "checkin";
     page.append(createTopbar(), main);
 
+    async function load() {
+        try {
+            content.replaceChildren(createTiles(await fetchCheckInEvents()));
+            router.updatePageLinks();
+        } catch (error) {
+            if (error.status !== 401) {
+                content.replaceChildren(createError(error.message));
+            }
+        }
+    }
+
+    await load();
+    refreshEveryMinutes(content, load);
+
     return page;
 }
 
 // Skærmen hvor man kan vælge navn
-export function CheckInNamesPage() {
+export async function CheckInNamesPage({id}) {
     enterAuthLayout();
 
+    let event = null;
     let picked = null;
-
-    const footer = createFooter(() => showDone(page, picked));
 
     const page = document.createElement("section");
     page.className = "checkin";
 
+    const failure = buildAlert("Kunne ikke tjekke ind", "");
+
+    const content = document.createElement("div");
+
     const main = document.createElement("main");
     main.className = "checkin-main";
-    main.append(
-        createNamesHeader(),
-        createNames(person => {
-            picked = person;
+    main.append(failure.box, content);
 
-            // hvis en person er valgt, sæt klassen has-pick på, så personen bliver markeret, og den viser footer
-            if (person) {
-                showPick(footer, person);
-                page.classList.add("has-pick");
-            } else {
-                // den fjerner footer og klassen has-pick
-                hidePick(footer);
-                page.classList.remove("has-pick");
-            }
-        }),
-        // hjælpe sætningen
-        createHelp()
-    );
+    const footer = createFooter(confirm);
 
     page.append(createTopbar(), main, footer);
+
+    function onPick(person) {
+        picked = person;
+        failure.box.hidden = true;
+
+        if (person) {
+            showPick(footer, person);
+            page.classList.add("has-pick");
+        } else {
+            hidePick(footer);
+            page.classList.remove("has-pick");
+        }
+    }
+
+    async function load() {
+        try {
+            const events = await fetchCheckInEvents();
+            const members = await fetchCheckInMembers(id);
+            event = events.find(e => String(e.id) === id);
+
+            if (!event) {
+                content.replaceChildren(createBackLink(), createError("Træningen findes ikke i dag."));
+                router.updatePageLinks();
+                return;
+            }
+
+            onPick(null);
+            content.replaceChildren(createNamesHeader(event, members), createNames(members, onPick), createHelp());
+            router.updatePageLinks();
+        } catch (error) {
+            if (error.status !== 401) {
+                content.replaceChildren(createBackLink(), createError(error.message));
+                router.updatePageLinks();
+            }
+        }
+    }
+
+    async function confirm() {
+        const button = footer.querySelector(".checkin-confirm");
+        button.disabled = true;
+        failure.box.hidden = true;
+
+        try {
+            await checkIn(id, picked.memberId);
+            showDone(page, picked, event, async () => {
+                page.replaceWith(await CheckInNamesPage({id}));
+                router.updatePageLinks();
+            });
+        } catch (error) {
+            if (error.status === 401) {
+                return;
+            }
+
+            if (error.status === 409) {
+                await load(); // personen står nu som tjekket ind
+            }
+
+            failure.text.textContent = error.status === 409 ? "Du er allerede tjekket ind" : error.message;
+            failure.box.hidden = false;
+            failure.box.scrollIntoView();
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    await load();
+
+    refreshEveryMinutes(content, () => {
+        if (!picked) {
+            load();
+        }
+    });
+
     return page;
 }
 
-function showDone(page, person) {
+function showDone(page, person, event, onDone) {
     const topbar = page.querySelector(".checkin-topbar");
 
     page.classList.remove("has-pick");
     page.classList.add("checkin--done");
 
-    page.replaceChildren(topbar, createConfirmation(person, () => {
-        page.replaceWith(CheckInNamesPage());
-        router.updatePageLinks();
-    }));
+    page.replaceChildren(topbar, createConfirmation(person, event, onDone));
 }
 
 // Topbaren
