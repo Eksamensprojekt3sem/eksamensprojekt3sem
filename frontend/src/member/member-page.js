@@ -13,7 +13,9 @@ export function MemberPage({id}) {
     a.textContent = "← Tilbage til medlemmer";
     a.setAttribute("data-navigo", "");
 
+    // Øverste række: tilbage-link til venstre, knapper (fx "Registrér graduering") til højre
     const nav = document.createElement("div");
+    nav.className = "page-header";
     nav.append(a);
 
     const layout = document.createElement("div");
@@ -37,7 +39,7 @@ export function MemberPage({id}) {
     showMember(element, id).then(member => {
         if (member) {
             showGradings(right, member.id);
-            showGradingButton(right, member);
+            showGradingButton(nav, member);
         }
     });
 
@@ -78,7 +80,7 @@ function showGradingButton(container, member) {
     link.textContent = "Registrér graduering";
     link.setAttribute("data-navigo", "");
 
-    container.prepend(link);
+    container.append(link);
 }
 
 function createProfileCard() {

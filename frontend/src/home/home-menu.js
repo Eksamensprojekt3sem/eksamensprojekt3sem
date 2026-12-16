@@ -1,19 +1,25 @@
 import {createIcon} from "../common/router.js";
+import {fillUpcomingEvents} from "./home-events.js";
+import {fillBelt} from "./home-belt.js";
+import {fillChildren} from "./home-children.js";
+import {fillNextEvent} from "./home-next-event.js";
+import {fillNextTraining} from "./home-next-training.js";
 
 // Genveje i sidehovedet. Senere stories tilføjer en linje her
 const MENU_ITEMS = [
     {label: "Opret event", path: "/events/new", icon: "i-plus", roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"]},
 ];
 
-// Kort på forsiden. Hver story, der bygger et kort, fjerner "Kommer senere" for det
+// Kort på forsiden. Et kort med "fill" udfylder sig selv; de andre viser "Kommer senere".
+// Hver story, der bygger et kort, tilføjer "fill" til det
 const SECTIONS = [
     {title: "Afventer dig", roles: ["ROLE_ADMIN"]},
     {title: "Klubben i tal", roles: ["ROLE_ADMIN"]},
-    {title: "Næste træning", roles: ["ROLE_INSTRUCTOR"]},
-    {title: "Næste event", roles: ["ROLE_MEMBER"]},
-    {title: "Din bæltegrad", roles: ["ROLE_MEMBER"]},
-    {title: "Mine børn", roles: ["ROLE_PARENT"]},
-    {title: "Kommende events", roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR", "ROLE_MEMBER", "ROLE_PARENT"]},
+    {title: "Næste træning", roles: ["ROLE_INSTRUCTOR"], fill: fillNextTraining},
+    {title: "Næste event", roles: ["ROLE_MEMBER"], fill: fillNextEvent},
+    {title: "Din bæltegrad", roles: ["ROLE_MEMBER"], fill: fillBelt},
+    {title: "Mine børn", roles: ["ROLE_PARENT"], fill: fillChildren},
+    {title: "Kommende events", roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR", "ROLE_MEMBER", "ROLE_PARENT"], fill: fillUpcomingEvents},
 ];
 
 // Sorteret efter vigtighed: har brugeren flere roller, vises den første
@@ -100,7 +106,7 @@ export function renderRoleActions(container, roles) {
     }
 }
 
-// Kort på forsiden, alle med "Kommer senere" indtil de bygges
+// Kort på forsiden. Kort uden "fill" viser "Kommer senere" indtil de bygges
 export function renderRoleSections(container, roles) {
     container.replaceChildren();
 
@@ -115,12 +121,17 @@ export function renderRoleSections(container, roles) {
         title.className = "card__title";
         title.textContent = section.title;
 
-        const text = document.createElement("p");
-        text.className = "text-muted";
-        text.textContent = "Kommer senere";
-
-        body.append(title, text);
+        body.append(title);
         card.append(body);
         container.append(card);
+
+        if (section.fill) {
+            section.fill(body);
+        } else {
+            const text = document.createElement("p");
+            text.className = "text-muted";
+            text.textContent = "Kommer senere";
+            body.append(text);
+        }
     }
 }

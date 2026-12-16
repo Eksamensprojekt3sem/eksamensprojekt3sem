@@ -21,10 +21,6 @@ export function fetchEvent(id) {
     return getJSON(`/api/events/${id}`);
 }
 
-export function fetchMyRegistrations(eventId) {
-    return getJSON(`/api/events/${eventId}/my-registrations`);
-}
-
 export function fetchParticipants(eventId) {
     return getJSON(`/api/events/${eventId}/participants`);
 }
@@ -38,4 +34,9 @@ export function registerForEvent(eventId, memberId) {
 export function cancelRegistration(eventId, memberId) {
     return sendJSON("DELETE",
         `/api/events/${eventId}/registrations/${memberId}`);
+}
+
+// Svaret er {open, members: [{memberId, firstName, lastName, registered}]}
+export function fetchMyRegistrations(eventId) {
+    return getJSON(`/api/events/${eventId}/my-registrations`);
 }
