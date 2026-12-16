@@ -1,6 +1,6 @@
 import {login} from "./auth-api.js";
 import {loadUser} from "../common/session.js";
-import {router} from "../common/router.js";
+import {router, homePath} from "../common/router.js";
 
 const LOGIN_ERROR = "Forkert e-mail eller adgangskode";
 
@@ -32,8 +32,8 @@ export function initLoginForm(form, loginAlert) {
 
         try {
             await login(data.get("email"), data.get("password"));
-            await loadUser(); // routeren skal vide, hvem der er logget ind, før vi går videre
-            router.navigate("/");
+            const user = await loadUser(); // routeren skal vide, hvem der er logget ind, før vi går videre
+            router.navigate(homePath(user));
         } catch (error) {
             showLoginErrors(loginAlert, error);
         } finally {
