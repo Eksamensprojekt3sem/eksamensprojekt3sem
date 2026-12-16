@@ -16,3 +16,8 @@ export function fetchEvents(year, month, type, team) {
 export function createEvent(newEvent) {
     return sendJSON("POST", "/api/events", newEvent);
 }
+
+// Svaret er {open, members: [{memberId, firstName, lastName, registered}]}
+export function fetchMyRegistrations(eventId) {
+    return getJSON(`/api/events/${eventId}/my-registrations`);
+}
