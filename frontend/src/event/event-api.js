@@ -13,7 +13,6 @@ export function fetchEvents(year, month, type, team) {
     return getJSON(`/api/events?${params}`);
 }
 
-export function createEvent(type, teamId, title, startsAt, endsAt, registrationMode) {
-    return sendJSON("POST", "/api/events",
-        {type: type, teamId: teamId, title: title, startsAt: startsAt, endsAt: endsAt, registrationMode: registrationMode});
+export function createEvent(newEvent) {
+    return sendJSON("POST", "/api/events", newEvent);
 }
