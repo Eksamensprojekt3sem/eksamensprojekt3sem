@@ -1,38 +1,41 @@
 import {createIcon} from "../common/router.js";
 import {formatBelt, getBeltColor} from "../member/member-belt.js";
 
-// Test træninger så man kan se hvordan de forskellige tilstande ser ud
-const trainings = [
-    {id: 1, title: "Børnetræning", sub: "Børn 8–12", time: "17.00–18.00", status: "CLOSED", label: "Lukket"},
-    {id: 2, title: "Ungdomstræning", sub: "Træning for unge gutter og gutinder", time: "18.00–19.00", status: "OPEN"},
-    {id: 3, title: "Voksentræning", sub: "Voksne", time: "19.30–21.00", status: "OPENS_LATER", label: "Åbner 19.00"}
-];
-
 // De forskellige ikoner der bliver brugt hvis en træning ikke er OPEN
 const statusIcons = {
     CLOSED: "i-lock",
     OPENS_LATER: "i-clock"
 };
 
-// Test navne så man kan se hvordan griddet ser ud
-const names = [
-    {name: "Anna K.", beltGrade: "KYU_6", checkedIn: false},
-    {name: "Emma J.", beltGrade: "KYU_7", checkedIn: false},
-    {name: "Frida L.", beltGrade: "KYU_8", checkedIn: true},
-    {name: "Ida H.", beltGrade: "KYU_7", checkedIn: false},
-    {name: "Jonas B.", beltGrade: "KYU_5", checkedIn: false},
-    {name: "Kasper D.", beltGrade: "KYU_6", checkedIn: false},
-    {name: "Mads A.", beltGrade: "KYU_5", checkedIn: false},
-    {name: "Noah B.", beltGrade: "KYU_6", checkedIn: false},
-    {name: "Oskar P.", beltGrade: "KYU_9", checkedIn: true},
-    {name: "Sara N.", beltGrade: "KYU_1", checkedIn: false},
-    {name: "Sofie M.", beltGrade: "KYU_8", checkedIn: false},
-    {name: "Victor R.", beltGrade: "KYU_4", checkedIn: false}
-];
+function formatTime(value) {
+    return new Date(value).toLocaleTimeString("da-DK", {hour: "2-digit", minute: "2-digit"});
+}
+
+export function formatTimeRange(event) {
+    if (!event.endsAt) {
+        return formatTime(event.startsAt);
+    }
+
+    return formatTime(event.startsAt) + " – " + formatTime(event.endsAt);
+}
+
+function getStatus(event) {
+    if (event.open) {
+        return {name: "OPEN"};
+    }
+
+    const opensAt = new Date(new Date(event.startsAt).getTime() - 30 * 60 * 1000);
+
+    if (opensAt > new Date()) {
+        return {name: "OPENS_LATER", label: "Åbner " + formatTime(opensAt)};
+    }
+
+    return {name: "CLOSED", label: "Lukket"};
+}
 
 // Laver en tile for hver træning, hvis der ingen træning er viser den en besked
-export function createTiles() {
-    if (trainings.length === 0) {
+export function createTiles(events) {
+    if (events.length === 0) {
         const empty = document.createElement("p");
         empty.className = "checkin-empty";
         empty.textContent = "Ingen træninger i dag";
@@ -43,9 +46,9 @@ export function createTiles() {
     list.className = "checkin-tiles";
 
     // Løber igennem alle træninger og laver én tile for hver
-    for (const training of trainings) {
+    for (const event of events) {
         const item = document.createElement("li");
-        item.append(createTile(training));
+        item.append(createTile(event));
         list.append(item);
     }
 
@@ -53,46 +56,40 @@ export function createTiles() {
 }
 
 // Hvert enkel tile, for en enkel træning
-function createTile(training) {
+function createTile(event) {
+    const status = getStatus(event);
+
     const card = document.createElement("div");
     card.className = "checkin-tile";
 
-    // Hvis træningen ikke er åben får den et andet udseende
-    if (training.status !== "OPEN") {
+    if (status.name !== "OPEN") {
         card.classList.add("checkin-tile--off");
     }
 
-    // Viser trænings tiden
     const time = document.createElement("span");
     time.className = "checkin-tile__time";
-    time.textContent = training.time;
+    time.textContent = formatTimeRange(event);
 
-    // Viser titlen på træningen
     const title = document.createElement("h2");
     title.className = "checkin-tile__name";
-    title.textContent = training.title;
-
-    const sub = document.createElement("p");
-    sub.className = "checkin-tile__sub";
-    sub.textContent = training.sub;
+    title.textContent = event.title;
 
     const middle = document.createElement("div");
     middle.className = "checkin-tile__main";
-    middle.append(title, sub);
+    middle.append(title);
 
-    card.append(time, middle, createStatus(training));
+    card.append(time, middle, createStatus(event, status));
     return card;
 }
 
 // Højre side af kortet: knap hvis åbent, ellers en pille
-function createStatus(training) {
+function createStatus(event, status) {
     // Hvis den er OPEN så viser den en knap som linker hen til den specifikke træning
-    if (training.status === "OPEN") {
+    if (status.name === "OPEN") {
         const button = document.createElement("a");
         button.className = "checkin-tile__go";
 
-        // Test, så man kan se et preview af hvordan det skal se ud
-        button.href = "/checkin/1";
+        button.href = "/checkin/" + event.id;
         button.setAttribute("data-navigo", "");
         button.append("Tjek ind", createIcon("i-arrow-right"));
         return button;
@@ -101,9 +98,9 @@ function createStatus(training) {
     // Hvis den ikke er OPEN, så viser den en pille med ikonet der passer til statusen
     const pill = document.createElement("span");
     pill.className = "checkin-pill";
-    pill.append(createIcon(statusIcons[training.status]), training.label);
+    pill.append(createIcon(statusIcons[status.name]), status.label);
 
-    if (training.status === "OPENS_LATER") {
+    if (status.name === "OPENS_LATER") {
         pill.classList.add("checkin-pill--pending");
     }
 
@@ -118,45 +115,54 @@ function createBelt(beltGrade) {
     return badge;
 }
 
-// Øverste række: tilbage-knap, titel og tid, antal tjekket ind
-export function createNamesHeader() {
-    // Tilbage knappen
+export function createBackLink() {
     const back = document.createElement("a");
     back.className = "checkin-back";
     back.href = "/checkin";
     back.setAttribute("data-navigo", "");
     back.append(createIcon("i-arrow-left"), "Træninger");
+    return back;
+}
 
+// Øverste række: tilbage-knap, titel og tid, antal tjekket ind
+export function createNamesHeader(event, members) {
     const title = document.createElement("h1");
-    title.textContent = "Ungdomstræning";
+    title.textContent = event.title;
 
     const lead = document.createElement("p");
     lead.className = "checkin-lead";
-    lead.textContent = "18.00 – 19.00";
+    lead.textContent = formatTimeRange(event);
 
     const text = document.createElement("div");
     text.className = "checkin-head__text";
     text.append(title, lead);
 
+    const done = members.filter(member => member.checkedIn).length;
     const count = document.createElement("span");
     count.className = "checkin-pill checkin-pill--active";
-    count.append(createIcon("i-check-circle"), "2 af 12 er tjekket ind");
+    count.append(createIcon("i-check-circle"), done + " af " + members.length + " er tjekket ind");
 
     const head = document.createElement("div");
     head.className = "checkin-head";
-    head.append(back, text, count);
-
+    head.append(createBackLink(), text, count);
     return head;
 }
 
 // Griddet med navneknapper. onPick kaldes med den valgte person, eller null ved fravalg
-export function createNames(onPick) {
+export function createNames(members, onPick) {
+    if (members.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "checkin-empty";
+        empty.textContent = "Ingen er tilmeldt denne træning";
+        return empty;
+    }
+
     const list = document.createElement("ul");
     list.className = "checkin-names";
 
     let selected = null;
 
-    for (const person of names) {
+    for (const person of members) {
         const button = createName(person);
 
         if (!person.checkedIn) {
@@ -192,7 +198,7 @@ function createName(person) {
     const button = document.createElement("button");
     button.className = "checkin-name";
     button.type = "button";
-    button.append(person.name);
+    button.append(person.displayName);
 
     if (person.checkedIn) {
         button.classList.add("checkin-name--done");
@@ -242,7 +248,7 @@ export function showPick(footer, person) {
     label.textContent = "Du har valgt";
 
     const picked = document.createElement("b");
-    picked.textContent = person.name;
+    picked.textContent = person.displayName;
 
     footer.querySelector(".checkin-pick").replaceChildren(label, picked, createBelt(person.beltGrade));
     footer.classList.add("is-visible");
@@ -257,7 +263,7 @@ export function hidePick(footer) {
 const CONFIRMATION_SECONDS = 2;
 
 // Skærm 19: bekræftelse. onDone kører ved Færdig eller når nedtællingen er slut
-export function createConfirmation(person, onDone) {
+export function createConfirmation(person, event, onDone) {
     const ring = document.createElement("div");
     ring.className = "checkin-ring";
     ring.append(createIcon("i-check"));
@@ -267,13 +273,13 @@ export function createConfirmation(person, onDone) {
 
     const name = document.createElement("p");
     name.className = "checkin-done__name";
-    name.textContent = person.name;
+    name.textContent = person.displayName;
 
     // Tidspunktet for check-in, fx "18.24"
     const now = new Date().toLocaleTimeString("da-DK", {hour: "2-digit", minute: "2-digit"});
     const where = document.createElement("p");
     where.className = "checkin-done__where";
-    where.textContent = "Ungdomstræning · " + now;
+    where.textContent = event.title + " · " + now;
 
     const button = document.createElement("button");
     button.className = "checkin-done__button";
