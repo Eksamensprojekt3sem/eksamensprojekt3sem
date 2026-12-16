@@ -18,6 +18,19 @@ export function renderMyRegistration(event, registrations) {
     const section = document.createElement("section");
     section.className = "card card--flush";
 
+    if (event.registrationMode === "INSTRUCTOR_SELECTED") {
+        const hint = document.createElement("p");
+        hint.className = "hint";
+        hint.textContent = "Instruktøren udvælger deltagerne";
+
+        const cardSection = document.createElement("div");
+        cardSection.className = "card__section";
+        cardSection.append(hint);
+
+        section.append(createHeader("my-registration", "Din tilmelding"), cardSection);
+        return section;
+    }
+
     const list = document.createElement("ul");
     list.className = "list";
 

@@ -1,6 +1,12 @@
 import {createIcon} from "../common/router.js";
 import {formatEventType} from "./event-types.js";
 
+const REGISTRATION_MODE_LABELS = {
+    PRE_REGISTERED: "Tilmeldt fra start",
+    SELF_SIGNUP: "Selvtilmelding",
+    INSTRUCTOR_SELECTED: "Instruktøren udvælger"
+};
+
 export function renderEventDetail(event) {
     const page = document.createElement("div");
     page.className = "stack stack--lg";
@@ -105,6 +111,8 @@ function createInfoCard(event) {
         team = event.teamName;
     }
     list.append(createInfoRow("Hold", team));
+
+    list.append(createInfoRow("Timelding", REGISTRATION_MODE_LABELS[event.registrationMode]));
 
     // Tilmeldingsfrist: kun hvis den findes
     if (event.registrationDeadline) {
