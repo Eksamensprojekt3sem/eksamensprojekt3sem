@@ -43,6 +43,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/events/*/registrations/*").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/events/*/participants").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/events/*/my-registrations").hasAnyRole("MEMBER", "PARENT", "INSTRUCTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/checkin/**").hasRole("TABLET")
+                        .requestMatchers(HttpMethod.POST, "/api/checkin/**").hasRole("TABLET")
                         // plads til nye endpoints
                         .anyRequest().denyAll())
                 .formLogin(form -> form

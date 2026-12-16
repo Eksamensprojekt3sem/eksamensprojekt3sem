@@ -36,6 +36,9 @@ Adgangsreglerne er samlet ét sted i [`SecurityConfig`](../../src/main/java/dk/e
 | `DELETE` | `/api/teams/{id}/members/{memberId}` | Fjerner en elev fra holdet | `INSTRUCTOR`, `ADMIN` |
 | `POST` | `/api/teams/{id}/instructors` | Tilføjer en instruktør til holdet | `ADMIN` |
 | `DELETE` | `/api/teams/{id}/instructors/{memberId}` | Fjerner en instruktør fra holdet | `ADMIN` |
+| `GET` | `/api/checkin/events` | Lister dagens træninger til tabletten | `TABLET` |
+| `GET` | `/api/checkin/events/{eventId}/members` | Lister deltagerne på et event (navnelisten) | `TABLET` |
+| `POST` | `/api/checkin/events/{eventId}/members/{memberId}` | Tjekker et medlem ind på et event | `TABLET` |
 | `GET` | `/actuator/health` | Sundhedstjek af backenden | Alle (offentlig) |
 | `GET` | `/api/greetings` | Eksempelendpoint fra opsætningen | Ingen (blokeret, se nedenfor) |
 
@@ -51,8 +54,9 @@ En konto har præcis én rolle.
 | `PARENT` | Forælder, der senere kan tilknytte børn | Opretter sig selv via `/api/register` |
 | `INSTRUCTOR` | Instruktør | Oprettes af systemet (testdata). Kan ikke oprette sig selv |
 | `ADMIN` | Administrator | Oprettes af systemet (testdata). Kan ikke oprette sig selv |
+| `TABLET` | Tabletten i klubben, som medlemmerne tjekker ind på | Oprettes af systemet (testdata). Kan ikke oprette sig selv |
 
-Der er ikke et rollehierarki. `ADMIN` har kun adgang til det, reglerne nævner `ADMIN` for.
+Der er ikke et rollehierarki. `ADMIN` har kun adgang til det, reglerne nævner `ADMIN` for. `TABLET` er kun nævnt i reglerne for check-in, og check-in kan kun bruges af `TABLET`.
 
 ## Fælles regler
 
@@ -489,11 +493,6 @@ Afmelder et medlem fra et event. Samme adgang og tjek som ved tilmelding.
 ### `GET /api/events/{eventId}/participants`
 
 Lister de tilmeldte til et event, sorteret efter visningsnavn. Navnet vises som fornavn og første bogstav i efternavn. Er der ikke selvtilmelding på eventet, er listen tom.
-## `GET /api/events/{id}`
-
-Henter ét event med alle detaljer og holdets navn. Bruges af eventsiden.
-
-**Adgang:** `MEMBER`, `PARENT`, `INSTRUCTOR` og `ADMIN`.
 
 **Svar `200 OK`**
 
@@ -528,6 +527,20 @@ Viser alle medlemmer på den indloggede konto og for hvert af dem, om det er til
 | Status | Betydning |
 |--------|-----------|
 | `200 OK` | Svar som ovenfor |
+| `401 Unauthorized` | Ikke logget ind |
+| `404 Not Found` | Eventet findes ikke |
+
+---
+
+## `GET /api/events/{id}`
+
+Henter ét event med alle detaljer og holdets navn. Bruges af eventsiden.
+
+**Adgang:** `MEMBER`, `PARENT`, `INSTRUCTOR` og `ADMIN`.
+
+**Svar `200 OK`**
+
+```json
 { "id": 17, "type": "TRAINING", "teamId": 2, "teamName": "Begynderhold", "title": "Begyndertræning", "description": "Husk vandflaske", "startsAt": "2026-12-03T18:00:00", "endsAt": "2026-12-03T19:30:00", "registrationDeadline": null, "registrationMode": "PRE_REGISTERED" }
 ```
 
@@ -768,6 +781,66 @@ Fjerner en instruktør fra holdet. Virker kun for instruktører.
 
 ---
 
+## Check-in
+
+Bruges af tabletten i klubben, som er logget ind med en fast `TABLET`-konto. **Kun `TABLET` har adgang**. Alle andre roller får `403`, og er man ikke logget ind, får man `401`.
+
+Et medlem kan kun tjekkes ind, mens eventets check-in-vindue er åbent: fra 30 minutter før eventet starter til 30 minutter efter, det slutter. Har eventet ikke et sluttidspunkt, bruges starttidspunktet. Medlemmet skal være tilmeldt eventet. Tidspunktet er serverens tid.
+
+### `GET /api/checkin/events`
+
+Lister dagens events af typen `TRAINING`. `open` fortæller, om check-in-vinduet er åbent lige nu.
+
+**Svar `200 OK`**
+
+```json
+[
+  { "id": 17, "title": "Begyndertræning", "startsAt": "2026-12-03T18:00:00", "endsAt": "2026-12-03T19:30:00", "open": true }
+]
+```
+
+| Status | Betydning |
+|--------|-----------|
+| `200 OK` | Liste (kan være tom) |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | Forkert rolle |
+
+### `GET /api/checkin/events/{eventId}/members`
+
+Lister deltagerne på eventet, sorteret efter visningsnavn. Navnet vises som fornavn og første bogstav i efternavn. `checkedIn` fortæller, om medlemmet allerede er tjekket ind. Er der ingen tilmeldte, er listen tom. Svarer kun, mens check-in-vinduet er åbent.
+
+**Svar `200 OK`**
+
+```json
+[
+  { "memberId": 5, "displayName": "Anna A.", "beltGrade": "KYU_10", "checkedIn": false },
+  { "memberId": 6, "displayName": "Peter H.", "beltGrade": "KYU_5", "checkedIn": true }
+]
+```
+
+| Status | Betydning |
+|--------|-----------|
+| `200 OK` | Liste (kan være tom) |
+| `400 Bad Request` | Check-in er ikke åben |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | Forkert rolle |
+| `404 Not Found` | Eventet findes ikke |
+
+### `POST /api/checkin/events/{eventId}/members/{memberId}`
+
+Tjekker et medlem ind på eventet. Ingen request-body.
+
+| Status | Betydning |
+|--------|-----------|
+| `201 Created` | Medlemmet er tjekket ind. Ingen body |
+| `400 Bad Request` | Check-in er ikke åben, eller medlemmet er ikke tilmeldt eventet |
+| `401 Unauthorized` | Ikke logget ind |
+| `403 Forbidden` | Forkert rolle, eller CSRF-header mangler |
+| `404 Not Found` | Eventet findes ikke |
+| `409 Conflict` | Medlemmet er allerede tjekket ind |
+
+---
+
 ## `GET /actuator/health`
 
 Sundhedstjek, som bruges af CI-testen af containerne. Andre actuator-stier er ikke åbne.
@@ -791,7 +864,7 @@ Eksempelendpoint fra projektets opsætning, som returnerer hilsner fra databasen
 - **Tilmelding til events uden selvtilmelding.** `PRE_REGISTERED` og `INSTRUCTOR_SELECTED` kan ikke tilmeldes via API'et.
 - **Rediger og slet event**.
 - **Rediger og slet hold.**
-- **Fremmøde og nyheder.**
+- **Visning af fremmøde og nyheder.** Selve check-in findes, se `/api/checkin`.
 
 ## Test med curl
 

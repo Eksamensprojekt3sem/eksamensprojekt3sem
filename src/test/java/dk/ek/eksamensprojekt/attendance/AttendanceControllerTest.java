@@ -4,9 +4,11 @@ import dk.ek.eksamensprojekt.common.ConflictException;
 import dk.ek.eksamensprojekt.common.InvalidInputException;
 import dk.ek.eksamensprojekt.common.NotFoundException;
 import dk.ek.eksamensprojekt.member.BeltGrade;
+import dk.ek.eksamensprojekt.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,7 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -27,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AttendanceController.class)
+@Import(SecurityConfig.class)
 @WithMockUser(username = "tablet@example.dk", roles = "TABLET")
 class AttendanceControllerTest {
 
@@ -122,5 +125,52 @@ class AttendanceControllerTest {
                 .when(service).checkIn(eq(1L), eq(5L), any(LocalDateTime.class));
 
         checkIn().andExpect(status().isConflict());
+    }
+
+    @Test
+    void todaysEvents_asMember_returnsForbidden() throws Exception {
+        mockMvc.perform(get("/api/checkin/events").with(user("anna@example.dk").roles("MEMBER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void todaysEvents_asParent_returnsForbidden() throws Exception {
+        mockMvc.perform(get("/api/checkin/events").with(user("peter@example.dk").roles("PARENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void todaysEvents_asInstructor_returnsForbidden() throws Exception {
+        mockMvc.perform(get("/api/checkin/events").with(user("instructor@example.dk").roles("INSTRUCTOR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void todaysEvents_asAdmin_returnsForbidden() throws Exception {
+        mockMvc.perform(get("/api/checkin/events").with(user("admin@example.dk").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void todaysEvents_notLoggedIn_returnsUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/checkin/events").with(anonymous()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void checkIn_asMember_returnsForbidden() throws Exception {
+        mockMvc.perform(post("/api/checkin/events/1/members/5").with(csrf())
+                        .with(user("anna@example.dk").roles("MEMBER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void allMembers_asTablet_returnsForbidden() throws Exception {
+        mockMvc.perform(get("/api/members")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void allEvents_asTablet_returnsForbidden() throws Exception {
+        mockMvc.perform(get("/api/events")).andExpect(status().isForbidden());
     }
 }
