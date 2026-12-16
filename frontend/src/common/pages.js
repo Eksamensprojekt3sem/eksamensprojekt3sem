@@ -11,6 +11,7 @@ import {GradingPage} from "../grading/grading-page.js";
 import {CheckInNamesPage, CheckInPage} from "../attendance/checkin-page.js";
 import {MemberChildrenPage} from "../member/member-children-page.js";
 import {renderMyRegistration, renderParticipants} from "../event/event-registration.js";
+import {EventPage} from "../event/event-page.js";
 
 export function NotFoundPage() {
     const div = document.createElement("div");
@@ -62,6 +63,7 @@ export const pages = [
     {path: "/events", label: "Kalender", icon: "i-calendar", nav: true, render: EventCalendarPage},
     {path: "/events/new", label: "Opret event", icon: "i-plus", nav: false, roles: ["ROLE_ADMIN", "ROLE_INSTRUCTOR"], render: EventCreatePage},
     {path: "/events/preview", label: "Preview", icon: "i-calendar", nav: false, render: EventRegistrationPreview}, // MIDLERTIDIG slettes i næste task
+    {path: "/events/:id", label: "Event", icon: "i-calendar", nav: false, render: EventPage},
     {path: "/teams", label: "Hold", icon: "i-users", nav: true, render: TeamPage},
     {path: "/teams/:id", label: "Hold", icon: "i-users", nav: false, render: TeamDetailPage},
     {path: "/checkin", label: "Tjek ind", icon: "i-home", nav: false, roles: ["ROLE_TABLET"], render: CheckInPage},
