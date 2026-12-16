@@ -27,6 +27,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import dk.ek.eksamensprojekt.event.EventApi;
+import dk.ek.eksamensprojekt.event.EventInfo;
+import dk.ek.eksamensprojekt.event.EventType;
+import dk.ek.eksamensprojekt.member.MemberApi;
+import dk.ek.eksamensprojekt.member.MemberInfo;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+
+import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @WebMvcTest(AttendanceController.class)
 @Import(SecurityConfig.class)
@@ -172,5 +183,291 @@ class AttendanceControllerTest {
     @Test
     void allEvents_asTablet_returnsForbidden() throws Exception {
         mockMvc.perform(get("/api/events")).andExpect(status().isForbidden());
+    }
+}
+
+@WebMvcTest(AttendanceController.class)
+@Import({SecurityConfig.class, AttendanceService.class})
+@WithMockUser(username = "tablet@example.dk", roles = "TABLET")
+class CheckInAcceptanceTest {
+
+    private static final Long EVENT_ID = 1L;
+    private static final Long MEMBER_ID = 5L;
+    private static final Long UNREGISTERED_MEMBER_ID = 6L;
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockitoBean
+    AttendanceRepository repository;
+
+    @MockitoBean
+    EventApi eventApi;
+
+    @MockitoBean
+    MemberApi memberApi;
+
+    private EventInfo training(
+            Long id,
+            LocalDateTime start,
+            LocalDateTime end) {
+
+        return new EventInfo(
+                id,
+                EventType.TRAINING,
+                null,
+                "Træning",
+                start,
+                end
+        );
+    }
+
+    private void arrangeOpenTraining() {
+        LocalDateTime now = LocalDateTime.now();
+
+        when(eventApi.getEvent(EVENT_ID))
+                .thenReturn(training(
+                        EVENT_ID,
+                        now.minusMinutes(10),
+                        now.plusMinutes(80)
+                ));
+    }
+
+    private void arrangeRegisteredMember() {
+        when(eventApi.getParticipantMemberIds(EVENT_ID))
+                .thenReturn(List.of(MEMBER_ID));
+
+        when(memberApi.getMembers(List.of(MEMBER_ID)))
+                .thenReturn(List.of(
+                        new MemberInfo(
+                                MEMBER_ID,
+                                "Peter",
+                                "Jensen",
+                                BeltGrade.KYU_10,
+                                20
+                        )
+                ));
+    }
+
+    private ResultActions checkIn(Long memberId) throws Exception {
+        return mockMvc.perform(
+                post("/api/checkin/events/{eventId}/members/{memberId}",
+                        EVENT_ID, memberId)
+                        .with(csrf())
+        );
+    }
+
+    private ResultActions members() throws Exception {
+        return mockMvc.perform(
+                get("/api/checkin/events/{eventId}/members", EVENT_ID)
+        );
+    }
+
+    @Test
+    void todaysEvents_returnsOnlyTodaysTrainings() throws Exception {
+        // Arrange
+        LocalDate today = LocalDate.now();
+        LocalDateTime start = today.atTime(17, 0);
+
+        EventInfo todaysTraining = training(
+                1L, start, start.plusMinutes(90));
+
+        EventInfo yesterdaysTraining = training(
+                2L,
+                start.minusDays(1),
+                start.minusDays(1).plusMinutes(90));
+
+        EventInfo gathering = new EventInfo(
+                3L,
+                EventType.GATHERING,
+                null,
+                "Klubaften",
+                start,
+                start.plusHours(2)
+        );
+
+        when(eventApi.getEventsOn(today))
+                .thenReturn(List.of(todaysTraining, gathering));
+
+        when(eventApi.getEventsOn(today.minusDays(1)))
+                .thenReturn(List.of(yesterdaysTraining));
+
+        // Act & Assert
+        mockMvc.perform(get("/api/checkin/events"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].title").value("Træning"));
+
+        verify(eventApi).getEventsOn(today);
+        verify(eventApi, never()).getEventsOn(today.minusDays(1));
+    }
+
+    @Test
+    void checkIn_withinWindow_registersAttendanceAndUpdatesMember()
+            throws Exception {
+
+        // Arrange
+        arrangeOpenTraining();
+        arrangeRegisteredMember();
+
+        List<Attendance> savedAttendance = new ArrayList<>();
+
+        when(repository.findByEventId(EVENT_ID))
+                .thenAnswer(invocation -> List.copyOf(savedAttendance));
+
+        when(repository.existsByEventIdAndMemberId(EVENT_ID, MEMBER_ID))
+                .thenAnswer(invocation -> !savedAttendance.isEmpty());
+
+        when(repository.save(any(Attendance.class)))
+                .thenAnswer(invocation -> {
+                    Attendance attendance = invocation.getArgument(0);
+                    savedAttendance.add(attendance);
+                    return attendance;
+                });
+
+        // Assert initial state
+        members()
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].checkedIn").value(false));
+
+        // Act
+        checkIn(MEMBER_ID)
+                .andExpect(status().isCreated());
+
+        // Assert
+        assertThat(savedAttendance).hasSize(1);
+
+        assertThat(savedAttendance.getFirst().getEventId())
+                .isEqualTo(EVENT_ID);
+
+        assertThat(savedAttendance.getFirst().getMemberId())
+                .isEqualTo(MEMBER_ID);
+
+        members()
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].memberId").value(5))
+                .andExpect(jsonPath("$[0].displayName").value("Peter J."))
+                .andExpect(jsonPath("$[0].checkedIn").value(true));
+
+        verify(repository).save(any(Attendance.class));
+    }
+
+    @Test
+    void checkIn_beforeWindowOpens_returnsBadRequest()
+            throws Exception {
+
+        // Arrange
+        LocalDateTime start = LocalDateTime.now().plusHours(2);
+
+        when(eventApi.getEvent(EVENT_ID))
+                .thenReturn(training(
+                        EVENT_ID,
+                        start,
+                        start.plusMinutes(90)
+                ));
+
+        // Act & Assert
+        checkIn(MEMBER_ID)
+                .andExpect(status().isBadRequest());
+
+        verify(repository, never()).save(any(Attendance.class));
+    }
+
+    @Test
+    void checkIn_afterWindowCloses_returnsBadRequest()
+            throws Exception {
+
+        // Arrange
+        LocalDateTime end = LocalDateTime.now().minusHours(2);
+
+        when(eventApi.getEvent(EVENT_ID))
+                .thenReturn(training(
+                        EVENT_ID,
+                        end.minusMinutes(90),
+                        end
+                ));
+
+        // Act & Assert
+        checkIn(MEMBER_ID)
+                .andExpect(status().isBadRequest());
+
+        verify(repository, never()).save(any(Attendance.class));
+    }
+
+    @Test
+    void checkIn_unregisteredMember_returnsBadRequest()
+            throws Exception {
+
+        // Arrange
+        arrangeOpenTraining();
+
+        when(eventApi.getParticipantMemberIds(EVENT_ID))
+                .thenReturn(List.of(MEMBER_ID));
+
+        // Act & Assert
+        checkIn(UNREGISTERED_MEMBER_ID)
+                .andExpect(status().isBadRequest());
+
+        verify(repository, never()).save(any(Attendance.class));
+    }
+
+    @Test
+    void members_returnsOnlyRegisteredMembers() throws Exception {
+        // Arrange
+        arrangeOpenTraining();
+        arrangeRegisteredMember();
+
+        when(repository.findByEventId(EVENT_ID))
+                .thenReturn(List.of());
+
+        // Act & Assert
+        members()
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].memberId").value(5))
+                .andExpect(jsonPath("$[0].displayName").value("Peter J."))
+                .andExpect(jsonPath("$[0].checkedIn").value(false));
+
+        verify(memberApi).getMembers(List.of(MEMBER_ID));
+    }
+
+    @Test
+    void members_returnsOnlyAllowedFields() throws Exception {
+        // Arrange
+        arrangeOpenTraining();
+        arrangeRegisteredMember();
+
+        when(repository.findByEventId(EVENT_ID))
+                .thenReturn(List.of());
+
+        // Act & Assert
+        members()
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].memberId").value(5))
+                .andExpect(jsonPath("$[0].displayName").value("Peter J."))
+                .andExpect(jsonPath("$[0].checkedIn").value(false))
+                .andExpect(jsonPath("$[0].length()").value(4))
+                .andExpect(jsonPath("$[0].beltGrade").value("KYU_10"));
+    }
+
+    @Test
+    void checkIn_alreadyCheckedIn_returnsConflict()
+            throws Exception {
+
+        // Arrange
+        arrangeOpenTraining();
+
+        when(eventApi.getParticipantMemberIds(EVENT_ID))
+                .thenReturn(List.of(MEMBER_ID));
+
+        when(repository.existsByEventIdAndMemberId(EVENT_ID, MEMBER_ID))
+                .thenReturn(true);
+
+        // Act & Assert
+        checkIn(MEMBER_ID)
+                .andExpect(status().isConflict());
+
+        verify(repository, never()).save(any(Attendance.class));
     }
 }
