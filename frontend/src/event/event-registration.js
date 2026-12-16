@@ -14,7 +14,7 @@ function createHeader(id, title) {
 }
 
 // event: eventet fra siden. registrations: svaret fra my-registrations, altså {open, members}
-export function renderMyRegistration(event, registrations) {
+export function renderMyRegistration(event, registrations, onAction) {
     const section = document.createElement("section");
     section.className = "card card--flush";
 
@@ -35,7 +35,7 @@ export function renderMyRegistration(event, registrations) {
     list.className = "list";
 
     for (const member of registrations.members) {
-        list.append(renderMemberRow(member, registrations.open));
+        list.append(renderMemberRow(member, registrations.open, onAction));
     }
 
     const body = document.createElement("div");
@@ -51,7 +51,7 @@ export function renderMyRegistration(event, registrations) {
     return section;
 }
 
-function renderMemberRow(member, open) {
+function renderMemberRow(member, open, onAction) {
     const li = document.createElement("li");
     li.className = "list__item";
 
@@ -87,19 +87,40 @@ function renderMemberRow(member, open) {
 
     // Er tilmeldingen lukket, vises forklaringen under listen i stedet for knappen
     if (open) {
-        li.append(createActionButton(member));
+        li.append(createActionButton(member, onAction));
     }
 
     return li;
 }
 
-function createActionButton(member) {
+function createActionButton(member, onAction) {
     const action = member.registered ? "Afmeld" : "Tilmeld";
 
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn btn--sm " + (member.registered ? "btn--danger" : "btn--primary");
     button.textContent = action;
+
+    button.addEventListener("click", async () => {
+        const row = button.closest(".list__item");
+        const section = button.closest("section");
+        const buttons = section.querySelectorAll("button");
+
+        row.querySelector(".error-msg")?.remove();
+
+        buttons.forEach(button => button.disabled = true);
+
+        try {
+            await onAction(member);
+        } catch (error) {
+            const message = document.createElement("p");
+            message.className = "error-msg";
+            message.textContent = error.message;
+            row.append(message);
+        } finally {
+            buttons.forEach(button => button.disabled = false);
+        }
+    });
 
     return button;
 }
